@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: tod_helper
+Description: Description of tod_helper
+Version: 0.0.0
+Cflags: -I${prefix}/include
+Libs: -L${prefix}/lib 
+Requires: geometry_msgs nav_msgs roscpp roslib sensor_msgs tf tf2 tf2_geometry_msgs tod_msgs visualization_msgs

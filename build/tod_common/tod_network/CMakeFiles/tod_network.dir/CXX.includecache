@@ -1,0 +1,24 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/include/tod_network/mqtt_client.h
+mqtt/async_client.h
+-
+
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/include/tod_network/mqtt_client_templated.h
+mqtt/async_client.h
+-
+
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client.cpp
+tod_network/mqtt_client.h
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/tod_network/mqtt_client.h
+
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client_templated.cpp
+tod_network/mqtt_client_templated.h
+/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/tod_network/mqtt_client_templated.h
+

@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/devel
+
+Name: tod_network
+Description: Description of tod_network
+Version: 0.0.0
+Cflags: -I/home/nvidia/tod_kona_ws/src/tod_common/tod_network/include
+Libs: -L${prefix}/lib -ltod_network
+Requires: roscpp

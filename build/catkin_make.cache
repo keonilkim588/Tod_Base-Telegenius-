@@ -1,0 +1,2 @@
+nr_v2x/nr_v2x_msgs:nr_v2x/tcpip_msgs:tod_common/tod_core:tod_common/tod_helper:tod_common/tod_msgs:tod_common/tod_network:tod_operator/tod_manager:tod_vehicle/kona_driver_msgs:tod_vehicle/tod_vehicle_config
+-DCATKIN_DEVEL_PREFIX=/home/nvidia/tod_kona_ws/devel -DCMAKE_INSTALL_PREFIX=/home/nvidia/tod_kona_ws/install -DCATKIN_WHITELIST_PACKAGES=kona_driver_msgs;nr_v2x_msgs;tcpip_msgs;tod_core;tod_helper;tod_manager;tod_msgs;tod_network;tod_vehicle_config -G Unix Makefiles

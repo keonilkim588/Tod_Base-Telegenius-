@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<launch>
+
+    <arg name="isVehicle" default="false"/>
+    <arg name="vehicleID" default="kona"/> 
+    <param name="/vehicleID" type="string" value="$(arg vehicleID)" />
+
+    <arg name="OperatorID"          default="AVG"/>
+    <arg name="maxVelocity_mps"     default="10"/>   <!-- m/s -->
+    <arg name="maxAcceleration_mps2" default="1"/>   <!-- m/s^2 -->
+    <arg name="maxDeceleration_mps2" default="3"/>   <!-- m/s^2 (양수로 기입; 내부에서 -부호 사용) -->
+    <arg name="maxSteeringRate_degps" default="150"/> <!-- deg/s -->
+    <arg name="ConstraintSteeringRate" default="false"/>
+    <arg name="InputDeviceHasSeparateBrakingAxis" default="true"/>
+
+    <!-- Governor(속도 상한 가버너) 파라미터 -->
+    <arg name="gov_enabled"   default="true"/>
+    <arg name="gov_v_max_mps" default="$(arg maxVelocity_mps)"/>
+    <arg name="gov_hyst_mps"  default="0.7"/>
+    <arg name="gov_Kp"        default="1.5"/>
+    <arg name="gov_a_min"     default="-3.0"/>  <!-- m/s^2 -->
+    <arg name="gov_a_max"     default="1.0"/>   <!-- m/s^2 -->
+
+    <!-- ===================== OPERATOR NODES ===================== -->
+    <group ns="Operator/Control" unless="$(eval isVehicle)">
+        <node name="CommandCreator" pkg="tod_control" type="OperatorCommandCreator" output="screen">
+            <!-- CommandCreator의 private(~) 파라미터들 -->
+            <param name="OperatorID"                 value="$(arg OperatorID)"/>
+            <param name="maxVelocity_mps"            value="$(arg maxVelocity_mps)"/>
+            <param name="maxAcceleration_mps2"       value="$(arg maxAcceleration_mps2)"/>
+            <param name="maxDeceleration_mps2"       value="$(arg maxDeceleration_mps2)"/>
+            <param name="maxSteeringRate_degps"      value="$(arg maxSteeringRate_degps)"/>
+            <param name="ConstraintSteeringRate"     value="$(arg ConstraintSteeringRate)"/>
+            <param name="InputDeviceHasSeparateBrakingAxis" value="$(arg InputDeviceHasSeparateBrakingAxis)"/>
+
+            <!-- speed governor (~gov/*) -->
+            <param name="gov/enabled"   value="$(arg gov_enabled)"/>
+            <param name="gov/v_max_mps" value="$(arg gov_v_max_mps)"/>
+            <param name="gov/hyst_mps"  value="$(arg gov_hyst_mps)"/>
+            <param name="gov/Kp"        value="$(arg gov_Kp)"/>
+            <param name="gov/a_min"     value="$(arg gov_a_min)"/>
+            <param name="gov/a_max"     value="$(arg gov_a_max)"/>
+        </node>
+
+        <!-- ForceFeedbackController: CMake에서 빌드가 비활성화라면 이 노드는 주석 처리하세요 -->
+        <node name="ForceFeedbackController" pkg="tod_control" type="ForceFeedbackController" output="screen">
+            <param name="Kp" value="0.4"/>
+        </node>
+
+        <node name="OperatorControlCommandSender" pkg="tod_control" type="OperatorControlCommandSender" output="screen">
+            <param name="client_id_prefix" value="operator_control"/>
+        </node>
+
+
+    </group>
+
+    <group ns="Vehicle/Control" if="$(eval isVehicle)">
+        <node name="ControlCommandReceiver" pkg="tod_control" type="ControlCmdReceiver" output="screen" respawn="true">
+            <remap from="control_cmd_data" to="/Vehicle/Control/control_cmd_data"/>
+            <remap from="distance"        to="/vehicle/distance"/>
+        </node>
+    </group>
+
+</launch>

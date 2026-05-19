@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>tod_stream</name>
+  <version>0.1.0</version>
+  <description>Video streaming utilities (UDP/RTP via GStreamer) for TOD.</description>
+
+  <maintainer email="lsy@todo.todo">lsy</maintainer>
+  <license>BSD</license>
+
+  <!-- Build tool -->
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <!-- Build & runtime (ROS packages) -->
+  <depend>roscpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>image_transport</depend>
+  <depend>tod_msgs</depend>
+
+  <!-- System deps -->
+  <!-- OpenCV (ROS Noetic: opencv4). The virtual dep key is 'opencv2'. -->
+  <depend>opencv2</depend>
+
+  <!-- Boost Filesystem (system package name) -->
+  <build_depend>libboost-filesystem-dev</build_depend>
+  <exec_depend>libboost-filesystem-dev</exec_depend>
+
+  <!-- If you later add more nodes that need GStreamer plugins explicitly,
+       declare them as documentation only; most systems have them preinstalled.
+       Example (commented):
+       <exec_depend>gstreamer1.0-plugins-base</exec_depend>
+       <exec_depend>gstreamer1.0-plugins-good</exec_depend>
+       <exec_depend>gstreamer1.0-plugins-bad</exec_depend>
+  -->
+
+  <export/>
+</package>

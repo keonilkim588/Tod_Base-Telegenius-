@@ -1,0 +1,12 @@
+<launch>
+    <node pkg="tod_weather" type="weather_kma.py" name="weather_kma" output="screen">
+        <param name="service_key" value="1RXlf3_XQbiV5X9_1-G4vA"/>
+        <param name="lat" value="36.6424198"/>
+        <param name="lon" value="127.4890108"/>
+        <param name="interval_sec" value="600"/>
+        <!-- 네트워크 상황에 따라 조정 -->
+        <param name="timeout_sec" value="12.0"/>
+        <param name="retries_total" value="4"/>
+        <param name="backoff_factor" value="0.6"/>
+    </node>
+</launch>

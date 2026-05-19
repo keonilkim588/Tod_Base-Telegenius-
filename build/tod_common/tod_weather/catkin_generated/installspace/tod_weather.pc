@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: tod_weather
+Description: Description of tod_weather
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

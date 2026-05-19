@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/devel
+
+Name: tod_launch
+Description: Description of tod_launch
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib -ltod_launch
+Requires: 

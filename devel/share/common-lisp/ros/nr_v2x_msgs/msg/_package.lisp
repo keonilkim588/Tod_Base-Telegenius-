@@ -1,0 +1,19 @@
+(cl:defpackage nr_v2x_msgs-msg
+  (:use )
+  (:export
+   "<COMMUNITSTATUS>"
+   "COMMUNITSTATUS"
+   "<CONTROLUNITSTATUS>"
+   "CONTROLUNITSTATUS"
+   "<MODEMRXSTATUS>"
+   "MODEMRXSTATUS"
+   "<MODEMTXSTATUS>"
+   "MODEMTXSTATUS"
+   "<V2XDATABASE>"
+   "V2XDATABASE"
+   "<V2XDATACONFIG>"
+   "V2XDATACONFIG"
+   "<V2XSTAT>"
+   "V2XSTAT"
+  ))
+

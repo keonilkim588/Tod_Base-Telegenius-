@@ -1,0 +1,22 @@
+[
+{
+  "directory": "/home/nvidia/tod_kona_ws/build/tod_common/tod_network",
+  "command": "/usr/bin/c++  -DROSCONSOLE_BACKEND_LOG4CXX -DROS_BUILD_SHARED_LIBS=1 -DROS_PACKAGE_NAME=\\\"tod_network\\\" -Dtod_network_EXPORTS -I/home/nvidia/tod_kona_ws/src/tod_common/tod_network/include -I/opt/ros/noetic/include -I/opt/ros/noetic/share/xmlrpcpp/cmake/../../../include/xmlrpcpp  -fPIC   -Wall -Wextra -Wpedantic -std=gnu++17 -o CMakeFiles/tod_network.dir/src/mqtt_client.cpp.o -c /home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client.cpp",
+  "file": "/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client.cpp"
+},
+{
+  "directory": "/home/nvidia/tod_kona_ws/build/tod_common/tod_network",
+  "command": "/usr/bin/c++  -DROSCONSOLE_BACKEND_LOG4CXX -DROS_BUILD_SHARED_LIBS=1 -DROS_PACKAGE_NAME=\\\"tod_network\\\" -Dtod_network_EXPORTS -I/home/nvidia/tod_kona_ws/src/tod_common/tod_network/include -I/opt/ros/noetic/include -I/opt/ros/noetic/share/xmlrpcpp/cmake/../../../include/xmlrpcpp  -fPIC   -Wall -Wextra -Wpedantic -std=gnu++17 -o CMakeFiles/tod_network.dir/src/mqtt_client_templated.cpp.o -c /home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client_templated.cpp",
+  "file": "/home/nvidia/tod_kona_ws/src/tod_common/tod_network/src/mqtt_client_templated.cpp"
+},
+{
+  "directory": "/home/nvidia/tod_kona_ws/build/tod_common/tod_core",
+  "command": "/usr/bin/c++  -DROSCONSOLE_BACKEND_LOG4CXX -DROS_BUILD_SHARED_LIBS=1 -DROS_PACKAGE_NAME=\\\"tod_core\\\" -Dcxx_std_17 -Dtod_core_EXPORTS -I/home/nvidia/tod_kona_ws/devel/include -I/home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include -I/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/include -I/opt/ros/noetic/include -I/opt/ros/noetic/share/xmlrpcpp/cmake/../../../include/xmlrpcpp -I/usr/include/eigen3 -I/home/nvidia/tod_kona_ws/src/tod_common/tod_core/src -I/home/nvidia/tod_kona_ws/src/tod_common/tod_core/include  -fPIC   -std=gnu++17 -o CMakeFiles/tod_core.dir/src/BaseParameterHandler.cpp.o -c /home/nvidia/tod_kona_ws/src/tod_common/tod_core/src/BaseParameterHandler.cpp",
+  "file": "/home/nvidia/tod_kona_ws/src/tod_common/tod_core/src/BaseParameterHandler.cpp"
+},
+{
+  "directory": "/home/nvidia/tod_kona_ws/build/tod_common/tod_core",
+  "command": "/usr/bin/c++  -DROSCONSOLE_BACKEND_LOG4CXX -DROS_BUILD_SHARED_LIBS=1 -DROS_PACKAGE_NAME=\\\"tod_core\\\" -Dcxx_std_17 -Dtod_core_EXPORTS -I/home/nvidia/tod_kona_ws/devel/include -I/home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include -I/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/include -I/opt/ros/noetic/include -I/opt/ros/noetic/share/xmlrpcpp/cmake/../../../include/xmlrpcpp -I/usr/include/eigen3 -I/home/nvidia/tod_kona_ws/src/tod_common/tod_core/src -I/home/nvidia/tod_kona_ws/src/tod_common/tod_core/include  -fPIC   -std=gnu++17 -o CMakeFiles/tod_core.dir/src/VehicleParameters.cpp.o -c /home/nvidia/tod_kona_ws/src/tod_common/tod_core/src/VehicleParameters.cpp",
+  "file": "/home/nvidia/tod_kona_ws/src/tod_common/tod_core/src/VehicleParameters.cpp"
+}
+]

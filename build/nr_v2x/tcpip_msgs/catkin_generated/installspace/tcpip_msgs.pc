@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: tcpip_msgs
+Description: Description of tcpip_msgs
+Version: 1.0.0
+Cflags: -I${prefix}/include
+Libs: -L${prefix}/lib 
+Requires: message_runtime

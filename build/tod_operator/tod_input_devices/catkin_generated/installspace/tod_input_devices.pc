@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: tod_input_devices
+Description: Description of tod_input_devices
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: roscpp roslib sensor_msgs tod_msgs

@@ -1,0 +1,1 @@
+/usr/bin/c++ -fPIC   -shared -Wl,-soname,libUsbInputDevice.so -o /home/nvidia/tod_kona_ws/devel/lib/libUsbInputDevice.so CMakeFiles/UsbInputDevice.dir/UsbInputDevice.cpp.o CMakeFiles/UsbInputDevice.dir/__/General/InputDevice.cpp.o 

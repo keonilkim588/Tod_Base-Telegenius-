@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: h26x_encoder
+Description: Description of h26x_encoder
+Version: 0.1.0
+Cflags: -I${prefix}/include
+Libs: -L${prefix}/lib -lh26x_encoder_core -lh26x_encoder_nodelet
+Requires: roscpp sensor_msgs std_msgs message_runtime nodelet

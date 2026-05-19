@@ -1,0 +1,2 @@
+set(tcpip_msgs_MESSAGE_FILES "msg/endpoint.msg;msg/status.msg;msg/tcp_client.msg;msg/tcp_packet.msg;msg/tcp_server.msg;msg/tcp_socket.msg;msg/udp_packet.msg;msg/udp_socket.msg;msg/LinkMetrics.msg")
+set(tcpip_msgs_SERVICE_FILES "srv/close_socket.srv;srv/open_udp_socket.srv;srv/resolve_ip.srv;srv/send_tcp.srv;srv/start_tcp_client.srv;srv/start_tcp_server.srv;srv/stop_tcp_client.srv;srv/stop_tcp_server.srv")

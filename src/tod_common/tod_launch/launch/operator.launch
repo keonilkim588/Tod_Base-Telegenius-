@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<launch>
+    <arg name="launchInputDevices" default="true"/>
+    <arg name="isVehicle" default="false"/>
+    <arg name="vehicleID" default="kona"/>
+    <arg name="maxVelocity_mps" default="10"/>
+    <arg name="OperatorID" default="AVG"/>
+
+    <param name="/vehicleID" type="string" value="$(arg vehicleID)" />
+
+    <include file="$(find tod_manager)/launch/tod_manager.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_input_devices)/launch/tod_input_devices.launch" if="$(eval launchInputDevices)">
+        <arg name = "ConfigFile" value="$(find tod_input_devices)/config/g29_ff.yaml"/>
+    </include>
+
+    <include file="$(find tod_control)/launch/tod_control.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+        <arg name="maxVelocity_mps" value="$(arg maxVelocity_mps)"/>
+        <arg name="OperatorID" value="$(arg OperatorID)"/>
+    </include>
+
+    <include file="$(find tod_vehicle_bridge)/launch/tod_vehicle_bridge.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_display)/launch/tod_display.launch">
+    </include>
+
+    <include file="$(find tod_weather)/launch/weather_kma.launch"/>
+
+</launch>

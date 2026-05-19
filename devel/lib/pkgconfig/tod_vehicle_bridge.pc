@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/devel
+
+Name: tod_vehicle_bridge
+Description: Description of tod_vehicle_bridge
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: roscpp std_msgs sensor_msgs geometry_msgs tf tod_msgs tod_network tod_helper kona_driver_msgs

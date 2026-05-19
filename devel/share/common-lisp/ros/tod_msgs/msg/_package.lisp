@@ -1,0 +1,21 @@
+(cl:defpackage tod_msgs-msg
+  (:use )
+  (:export
+   "<CONTROLCMD>"
+   "CONTROLCMD"
+   "<PROBEVEHICLEDATA>"
+   "PROBEVEHICLEDATA"
+   "<RAWCONTROLCOMMAND>"
+   "RAWCONTROLCOMMAND"
+   "<SAFETYDRIVERSTATUS>"
+   "SAFETYDRIVERSTATUS"
+   "<SHIFT>"
+   "SHIFT"
+   "<STATUS>"
+   "STATUS"
+   "<TURNSIGNAL>"
+   "TURNSIGNAL"
+   "<WEATHER>"
+   "WEATHER"
+  ))
+

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+  <!-- ====== Args ====== -->
+  <arg name="isVehicle"   default="true"/>
+  <arg name="HostIP"      default=""/>            <!-- 초기값; 비워둬도 됨. status로 갱신됨 -->
+  <arg name="HostPort"    default="5000"/>
+  <arg name="Resolution"  default="SD"/>         <!-- SD | HD | FHD -->
+  <arg name="BitRate"     default="1000000"/>    <!-- SD: 1~2Mbps, HD: 2~5Mbps, FHD: 5Mbps+ -->
+  <arg name="show_image"  default="false"/>
+  <arg name="logging"     default="false"/>
+
+  <!-- ====== Vehicle side: UDP/RTP sender ====== -->
+  <group ns="Client/Streaming" if="$(eval isVehicle)">
+    <!-- center -->
+    <node pkg="tod_stream" type="stream_client" name="send_center" output="screen" respawn="true">
+      <param name="cam_index"   value="0"/>
+      <param name="HostIP"      value="$(arg HostIP)"/> 
+      <param name="HostPort"    value="$(arg HostPort)"/>
+      <param name="Resolution"  value="$(arg Resolution)"/>
+      <param name="BitRate"     value="$(arg BitRate)"/>
+      <param name="show_image"  value="$(arg show_image)"/>
+      <param name="logging"     value="$(arg logging)"/>
+    </node>
+
+    <!-- left -->
+    <node pkg="tod_stream" type="stream_client" name="send_left" output="screen" respawn="true">
+      <param name="cam_index"   value="1"/>
+      <param name="HostIP"      value="$(arg HostIP)"/>
+      <param name="HostPort"    value="$(arg HostPort)"/>
+      <param name="Resolution"  value="$(arg Resolution)"/>
+      <param name="BitRate"     value="$(arg BitRate)"/>
+      <param name="show_image"  value="$(arg show_image)"/>
+      <param name="logging"     value="$(arg logging)"/>
+    </node>
+
+    <!-- right -->
+    <node pkg="tod_stream" type="stream_client" name="send_right" output="screen" respawn="true">
+      <param name="cam_index"   value="2"/>
+      <param name="HostIP"      value="$(arg HostIP)"/>
+      <param name="HostPort"    value="$(arg HostPort)"/>
+      <param name="Resolution"  value="$(arg Resolution)"/>
+      <param name="BitRate"     value="$(arg BitRate)"/>
+      <param name="show_image"  value="$(arg show_image)"/>
+      <param name="logging"     value="$(arg logging)"/>
+    </node>
+  </group>
+</launch>

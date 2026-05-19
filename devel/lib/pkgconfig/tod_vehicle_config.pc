@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/devel
+
+Name: tod_vehicle_config
+Description: Description of tod_vehicle_config
+Version: 1.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

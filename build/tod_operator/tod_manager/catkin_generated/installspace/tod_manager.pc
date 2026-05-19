@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: tod_manager
+Description: Description of tod_manager
+Version: 0.1.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: roscpp roslib tod_msgs tod_core tcpip_msgs nr_v2x_msgs tod_helper lanelet2_core lanelet2_io lanelet2_projection kona_driver_msgs tod_network

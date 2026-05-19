@@ -1,0 +1,8 @@
+prefix=/home/nvidia/tod_kona_ws/install
+
+Name: kona_can_bridge
+Description: Description of kona_can_bridge
+Version: 0.1.0
+Cflags: -I${prefix}/include
+Libs: -L${prefix}/lib 
+Requires: roscpp can_msgs std_msgs kona_driver_msgs
