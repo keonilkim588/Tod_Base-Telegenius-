@@ -1,0 +1,37 @@
+# TOD Kona — Vehicle-side YOLO 파라미터 (Jetson AGX Xavier)
+# ============================================================
+# TensorRT 변환 후 성능 비교 (Xavier 기준):
+#   yolov8m.pt     (PyTorch)  : ~12 FPS
+#   yolov8m.engine (TensorRT) : ~30 FPS  ← 권장
+#
+# TensorRT 변환 명령:
+#   yolo export model=yolov8m.pt format=engine device=0 half=True
+#   → 생성된 yolov8m.engine 파일 경로를 model 에 지정
+
+# ── 모델 ──────────────────────────────────────────────────────
+model:  "yolov8m.pt"       # 또는 절대경로: "/home/tod/models/yolov8m.engine"
+device: "cuda:0"           # Jetson 통합 GPU
+
+# ── 추론 설정 ─────────────────────────────────────────────────
+conf:   0.5                # 신뢰도 임계값
+iou:    0.45               # NMS IoU 임계값
+imgsz:  640                # 추론 해상도 (줄이면 속도 향상: 416, 320)
+
+# 탐지 클래스 필터 (빈 리스트 = 전체)
+# COCO 클래스 ID: 0=person, 1=bicycle, 2=car, 3=motorcycle, 5=bus, 7=truck
+classes: []
+
+# ── ROS 토픽 ─────────────────────────────────────────────────
+image_topic:  "/v4l/camera/image_raw"
+pvd_topic:    "/Vehicle/kona/interface/probe_vehicle_data"
+status_topic: "/Vehicle/Manager/status_msg"
+det_topic:    "/Vehicle/detection/boxes"
+gps_topic:    "/Vehicle/detection/gps"
+
+# ── MQTT (Operator PC 브로커) ─────────────────────────────────
+mqtt_topic:   "Vehicle/kona/detections"
+broker_port:  1883
+# broker_ip 는 Status 메시지에서 자동으로 취득
+
+# ── 카메라 캘리브레이션 (IPM 지면 좌표 추정) ─────────────────
+camera_calib: "$(find tod_yolo_vehicle)/config/camera_calib.yaml"

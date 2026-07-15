@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<launch>
+    <arg name="vehicleName" default="kona"/> 
+    <arg name="vehicleNum" default="123a4567"/>
+    <arg name="vehicleType" default="4"/>
+    <arg name="isVehicle" default="true"/>
+
+    <!-- Common -->
+    <include file="$(find tod_manager)/launch/tod_manager.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_vehicle_bridge)/launch/tod_vehicle_bridge.launch">
+        <arg name="vehicleName" value="$(arg vehicleName)"/>
+        <arg name="vehicleNum" value="$(arg vehicleNum)"/>
+        <arg name="vehicleType" value="$(arg vehicleType)"/>
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+
+    </include>
+
+    <include file="$(find tod_control)/launch/tod_control.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_stream)/launch/tod_stream.launch">
+        <arg name="isVehicle"   value="true"/>
+        <arg name="HostIP"      value=""/>          
+        <arg name="HostPort"    value="5000"/>
+        <arg name="Resolution"  value="SD"/>        
+        <arg name="BitRate"     value="1000000"/> 
+        <arg name="show_image"  value="false"/>
+        <arg name="logging"     value="false"/>
+    </include>
+
+
+
+</launch>

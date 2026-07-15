@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""
+map_server_node — xodr 맵 로드 → nav_msgs/Path + RViz MarkerArray 퍼블리시 (latched)
+"""
+
+import sys, os, math
+import rospy
+import rospkg
+import numpy as np
+from nav_msgs.msg import Path
+from geometry_msgs.msg import PoseStamped, Point, Quaternion
+from visualization_msgs.msg import Marker, MarkerArray
+from std_msgs.msg import ColorRGBA
+
+
+def _load_xodr_parser():
+    pkg = rospkg.RosPack().get_path('tod_autonomous')
+    d   = os.path.join(pkg, 'scripts')
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    from xodr_parser import parse_xodr, build_ordered_path
+    return parse_xodr, build_ordered_path
+
+
+def _yaw_to_quat(yaw):
+    cy, sy = math.cos(yaw * 0.5), math.sin(yaw * 0.5)
+    return Quaternion(x=0.0, y=0.0, z=sy, w=cy)
+
+
+class MapServerNode:
+    def __init__(self):
+        rospy.init_node("map_server_node")
+
+        xodr_path = rospy.get_param("~xodr_path",  "/home/tod/kki/C_track_1_0_7.xodr")
+        sample_ds = rospy.get_param("~sample_ds",  0.5)
+        self.map_frame = rospy.get_param("~map_frame", "map")
+
+        parse_xodr, build_ordered_path = _load_xodr_parser()
+
+        rospy.loginfo(f"[map_server] Loading {xodr_path}  ds={sample_ds}m ...")
+        roads = parse_xodr(xodr_path, ds=sample_ds)
+        self._waypoints = build_ordered_path(roads, ds=sample_ds)
+        rospy.loginfo(f"[map_server] {len(roads)} roads  →  {len(self._waypoints)} waypoints")
+
+        # latched publishers
+        self._pub_path = rospy.Publisher("/autonomous/lane_path",
+                                         Path, queue_size=1, latch=True)
+        self._pub_vis  = rospy.Publisher("/autonomous/map_vis",
+                                         MarkerArray, queue_size=1, latch=True)
+
+        self._publish_all()
+        rospy.loginfo("[map_server] Map published (latched).")
+
+    def _publish_all(self):
+        stamp = rospy.Time.now()
+
+        # nav_msgs/Path
+        path_msg = Path()
+        path_msg.header.stamp    = stamp
+        path_msg.header.frame_id = self.map_frame
+
+        for x, y, hdg in self._waypoints:
+            ps = PoseStamped()
+            ps.header = path_msg.header
+            ps.pose.position    = Point(x=x, y=y, z=0.0)
+            ps.pose.orientation = _yaw_to_quat(hdg)
+            path_msg.poses.append(ps)
+
+        self._pub_path.publish(path_msg)
+
+        # MarkerArray — 라인 스트립으로 시각화
+        ma = MarkerArray()
+        line = Marker()
+        line.header.stamp    = stamp
+        line.header.frame_id = self.map_frame
+        line.ns     = "lane_path"
+        line.id     = 0
+        line.type   = Marker.LINE_STRIP
+        line.action = Marker.ADD
+        line.scale.x = 0.15
+        line.color   = ColorRGBA(0.2, 1.0, 0.2, 0.8)
+        for x, y, _ in self._waypoints:
+            line.points.append(Point(x=x, y=y, z=0.0))
+        ma.markers.append(line)
+        self._pub_vis.publish(ma)
+
+    def get_waypoints(self):
+        return self._waypoints
+
+
+if __name__ == "__main__":
+    try:
+        MapServerNode()
+        rospy.spin()
+    except rospy.ROSInterruptException:
+        pass

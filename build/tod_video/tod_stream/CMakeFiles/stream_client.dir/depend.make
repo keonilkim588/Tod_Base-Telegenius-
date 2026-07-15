@@ -8,6 +8,7 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /home
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /home/nvidia/tod_kona_ws/devel/include/tod_msgs/TurnSignal.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /home/nvidia/tod_kona_ws/src/tod_video/tod_stream/include/tod_stream/stream_client.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /home/nvidia/tod_kona_ws/src/tod_video/tod_stream/src/stream_client.cpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /home/nvidia/tod_kona_ws/src/vision_opencv/cv_bridge/include/cv_bridge/cv_bridge.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/ros/advertise_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/ros/advertise_service_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/ros/assert.h
@@ -64,6 +65,9 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/ros/wall_timer.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/ros/wall_timer_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/rosconsole/macros_generated.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/sensor_msgs/CompressedImage.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/sensor_msgs/Image.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/sensor_msgs/image_encodings.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/std_msgs/Header.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/xmlrpcpp/XmlRpcDecl.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /opt/ros/noetic/include/xmlrpcpp/XmlRpcValue.h
@@ -74,6 +78,8 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/base.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/bufferpool.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/check.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/core.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/core_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/cuda.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/cuda.inl.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/cuda_types.hpp
@@ -97,6 +103,7 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/saturate.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/traits.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/types.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/types_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/utility.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/utils/instrumentation.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/core/utils/tls.hpp
@@ -145,7 +152,9 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/highgui.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/imgcodecs.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/imgproc.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/imgproc/imgproc.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/imgproc/segmentation.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/imgproc/types_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/ml.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/ml/ml.inl.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client.cpp.o: /usr/include/opencv4/opencv2/objdetect.hpp
@@ -178,6 +187,7 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: 
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /home/nvidia/tod_kona_ws/devel/include/tod_msgs/TurnSignal.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_video/tod_stream/include/tod_stream/stream_client.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_video/tod_stream/src/stream_client_node.cpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /home/nvidia/tod_kona_ws/src/vision_opencv/cv_bridge/include/cv_bridge/cv_bridge.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/ros/advertise_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/ros/advertise_service_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/ros/assert.h
@@ -234,6 +244,9 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: 
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/ros/wall_timer.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/ros/wall_timer_options.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/rosconsole/macros_generated.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/sensor_msgs/CompressedImage.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/sensor_msgs/Image.h
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/sensor_msgs/image_encodings.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/std_msgs/Header.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/xmlrpcpp/XmlRpcDecl.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /opt/ros/noetic/include/xmlrpcpp/XmlRpcValue.h
@@ -244,6 +257,8 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: 
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/base.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/bufferpool.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/check.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/core.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/core_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/cuda.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/cuda.inl.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/cuda_types.hpp
@@ -267,6 +282,7 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: 
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/saturate.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/traits.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/types.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/types_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/utility.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/utils/instrumentation.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/core/utils/tls.hpp
@@ -315,7 +331,9 @@ tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: 
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/highgui.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/imgcodecs.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/imgproc.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/imgproc/imgproc.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/imgproc/segmentation.hpp
+tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/imgproc/types_c.h
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/ml.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/ml/ml.inl.hpp
 tod_video/tod_stream/CMakeFiles/stream_client.dir/src/stream_client_node.cpp.o: /usr/include/opencv4/opencv2/objdetect.hpp

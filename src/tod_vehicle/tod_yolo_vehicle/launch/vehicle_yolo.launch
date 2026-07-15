@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 모델 경로 (절대경로 또는 파일명, PYTHONPATH 에서 탐색) -->
+  <arg name="model"        default="yolov8m.pt"/>
+  <!-- TensorRT 사용 시: default="yolov8m.engine" -->
+
+  <arg name="device"       default="cuda:0"/>
+  <arg name="conf"         default="0.5"/>
+  <arg name="iou"          default="0.45"/>
+  <arg name="imgsz"        default="640"/>
+
+  <arg name="image_topic"  default="/v4l/camera/image_raw"/>
+  <arg name="pvd_topic"    default="/Vehicle/kona/interface/probe_vehicle_data"/>
+  <arg name="status_topic" default="/Vehicle/Manager/status_msg"/>
+  <arg name="det_topic"    default="/Vehicle/detection/boxes"/>
+  <arg name="gps_topic"    default="/Vehicle/detection/gps"/>
+
+  <arg name="mqtt_topic"   default="Vehicle/kona/detections"/>
+  <arg name="broker_port"  default="1883"/>
+
+  <arg name="camera_calib" default="$(find tod_yolo_vehicle)/config/camera_calib.yaml"/>
+
+  <node pkg="tod_yolo_vehicle" type="vehicle_yolo_node.py"
+        name="vehicle_yolo_node" output="screen">
+    <param name="model"        value="$(arg model)"/>
+    <param name="device"       value="$(arg device)"/>
+    <param name="conf"         value="$(arg conf)"/>
+    <param name="iou"          value="$(arg iou)"/>
+    <param name="imgsz"        value="$(arg imgsz)"/>
+    <param name="image_topic"  value="$(arg image_topic)"/>
+    <param name="pvd_topic"    value="$(arg pvd_topic)"/>
+    <param name="status_topic" value="$(arg status_topic)"/>
+    <param name="det_topic"    value="$(arg det_topic)"/>
+    <param name="gps_topic"    value="$(arg gps_topic)"/>
+    <param name="mqtt_topic"   value="$(arg mqtt_topic)"/>
+    <param name="broker_port"  value="$(arg broker_port)"/>
+    <param name="camera_calib" value="$(arg camera_calib)"/>
+  </node>
+</launch>

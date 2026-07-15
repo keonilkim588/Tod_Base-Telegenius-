@@ -88,7 +88,7 @@ CATKIN_SKIP_TESTING:BOOL=OFF
 CATKIN_SYMLINK_INSTALL:BOOL=OFF
 
 //List of ';' separated packages to build
-CATKIN_WHITELIST_PACKAGES:STRING=kona_driver_msgs;nr_v2x_msgs;tcpip_msgs;tod_core;tod_helper;tod_manager;tod_msgs;tod_network;tod_vehicle_config
+CATKIN_WHITELIST_PACKAGES:STRING=cv_bridge;tod_msgs;tod_stream
 
 //Path to a program.
 CMAKE_ADDR2LINE:FILEPATH=/usr/bin/addr2line
@@ -581,7 +581,7 @@ _gtest_INCLUDES:FILEPATH=/usr/include/gtest/gtest.h
 _gtest_SOURCES:FILEPATH=/usr/src/gtest/src/gtest.cc
 
 //Path to a file.
-_path_name:FILEPATH=/home/nvidia/tod_kona_ws/src/vision_opencv/image_geometry/test/directed.py
+_path_name:FILEPATH=/home/nvidia/tod_kona_ws/src/vision_opencv/cv_bridge/test/python_bindings.py
 
 //The directory containing a CMake configuration file for actionlib.
 actionlib_DIR:PATH=/opt/ros/noetic/share/actionlib/cmake
@@ -816,7 +816,7 @@ lanelet2_projectionAutoDeps_DIR:PATH=/opt/ros/noetic/share/lanelet2_projection/c
 lanelet2_projection_DIR:PATH=/opt/ros/noetic/share/lanelet2_projection/cmake
 
 //Path to a library.
-lib:FILEPATH=/usr/lib/liborocos-kdl.so
+lib:FILEPATH=/opt/ros/noetic/lib/librospack.so
 
 //The directory containing a CMake configuration file for message_filters.
 message_filters_DIR:PATH=/opt/ros/noetic/share/message_filters/cmake
@@ -945,6 +945,12 @@ tf2_ros_DIR:PATH=/opt/ros/noetic/share/tf2_ros/cmake
 tf_DIR:PATH=/opt/ros/noetic/share/tf/cmake
 
 //Value Computed by CMake
+tod_autonomous_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/tod_vehicle/tod_autonomous
+
+//Value Computed by CMake
+tod_autonomous_SOURCE_DIR:STATIC=/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_autonomous
+
+//Value Computed by CMake
 tod_control_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/tod_control
 
 //Value Computed by CMake
@@ -1033,6 +1039,21 @@ tod_weather_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/tod_common/tod_weat
 
 //Value Computed by CMake
 tod_weather_SOURCE_DIR:STATIC=/home/nvidia/tod_kona_ws/src/tod_common/tod_weather
+
+//Value Computed by CMake
+tod_yolo_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/tod_common/tod_yolo
+
+//The directory containing a CMake configuration file for tod_yolo.
+tod_yolo_DIR:PATH=/home/nvidia/tod_kona_ws/devel/share/tod_yolo/cmake
+
+//Value Computed by CMake
+tod_yolo_SOURCE_DIR:STATIC=/home/nvidia/tod_kona_ws/src/tod_common/tod_yolo
+
+//Value Computed by CMake
+tod_yolo_vehicle_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/tod_vehicle/tod_yolo_vehicle
+
+//Value Computed by CMake
+tod_yolo_vehicle_SOURCE_DIR:STATIC=/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_yolo_vehicle
 
 //Value Computed by CMake
 vision_opencv_BINARY_DIR:STATIC=/home/nvidia/tod_kona_ws/build/vision_opencv/vision_opencv
@@ -1201,7 +1222,7 @@ CMAKE_MODULE_LINKER_FLAGS_RELWITHDEBINFO-ADVANCED:INTERNAL=1
 //ADVANCED property for variable: CMAKE_NM
 CMAKE_NM-ADVANCED:INTERNAL=1
 //number of local generators
-CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=13
+CMAKE_NUMBER_OF_MAKEFILES:INTERNAL=10
 //ADVANCED property for variable: CMAKE_OBJCOPY
 CMAKE_OBJCOPY-ADVANCED:INTERNAL=1
 //ADVANCED property for variable: CMAKE_OBJDUMP
@@ -1245,7 +1266,7 @@ CMAKE_UNAME:INTERNAL=/usr/bin/uname
 //ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
 CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
 //Details about finding Boost
-FIND_PACKAGE_MESSAGE_DETAILS_Boost:INTERNAL=[/usr/lib/aarch64-linux-gnu/cmake/Boost-1.71.0/BoostConfig.cmake][cfound components: wserialization thread random serialization log_setup prg_exec_monitor wave system chrono filesystem locale timer date_time regex graph program_options unit_test_framework log atomic iostreams ][v1.71.0()]
+FIND_PACKAGE_MESSAGE_DETAILS_Boost:INTERNAL=[/usr/lib/aarch64-linux-gnu/cmake/Boost-1.71.0/BoostConfig.cmake][cfound components: filesystem ][v1.71.0()]
 //Details about finding GeographicLib
 FIND_PACKAGE_MESSAGE_DETAILS_GeographicLib:INTERNAL=[/usr/lib/aarch64-linux-gnu/libGeographic.so][/usr/include][v()]
 //Details about finding OpenCV

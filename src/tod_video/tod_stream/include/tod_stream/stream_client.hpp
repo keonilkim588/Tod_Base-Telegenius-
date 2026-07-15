@@ -3,6 +3,8 @@
 #include <opencv2/opencv.hpp>
 #include <tod_msgs/ControlCmd.h>
 #include <tod_msgs/Status.h>
+#include <sensor_msgs/Image.h>
+#include <cv_bridge/cv_bridge.h>
 #include <mutex>
 #include <string>
 
@@ -18,6 +20,7 @@ private:
   ros::NodeHandle nh_;
   ros::Subscriber sub_ctrl_;
   ros::Subscriber sub_status_;
+  ros::Publisher  img_pub_;   // /v4l/camera/image_raw (center only)
 
   // 상태
   bool show_image{false};

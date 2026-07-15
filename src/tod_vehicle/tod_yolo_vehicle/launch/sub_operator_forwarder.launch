@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 서브 Operator MQTT 브로커 IP (필수) -->
+  <arg name="sub_broker_ip"   default="220.90.18.52"/>
+  <arg name="sub_broker_port" default="1883"/>
+
+  <!-- 어떤 ROS 토픽을 읽을지 (기본값은 현재 시스템 토픽명) -->
+  <arg name="pvd_ros_topic"   default="/Vehicle/kona/interface/probe_vehicle_data"/>
+  <arg name="yolo_ros_topic"  default="/Vehicle/detection/detections_gps"/>
+
+  <node pkg="tod_yolo_vehicle"
+        type="sub_operator_forwarder.py"
+        name="sub_operator_forwarder"
+        output="screen">
+    <param name="sub_broker_ip"   value="$(arg sub_broker_ip)"/>
+    <param name="sub_broker_port" value="$(arg sub_broker_port)"/>
+    <param name="pvd_ros_topic"   value="$(arg pvd_ros_topic)"/>
+    <param name="yolo_ros_topic"  value="$(arg yolo_ros_topic)"/>
+  </node>
+</launch>

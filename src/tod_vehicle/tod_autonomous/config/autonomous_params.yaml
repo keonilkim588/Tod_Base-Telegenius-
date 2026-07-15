@@ -1,0 +1,40 @@
+# ── Map ──────────────────────────────────────────────────────────────
+xodr_path:   "/home/tod/kki/C_track_1_0_7.xodr"
+sample_ds:   0.5          # xodr 샘플링 간격 (m)
+
+# ── Coordinate projection (xodr geoReference) ────────────────────────
+proj_string: "+proj=tmerc +lat_0=36.7293749 +lon_0=127.442852 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+
+# ── ROS frames ───────────────────────────────────────────────────────
+map_frame:   "map"
+base_frame:  "base_footprint"
+
+# ── Vehicle geometry ─────────────────────────────────────────────────
+wheelbase_m:         2.6      # Kona EV 축거 (m)
+steering_ratio:      15.0     # 조향휠 : 로드휠 비율
+max_steer_wheel_deg: 450.0    # 조향휠 최대 각도 (±)
+
+# ── Pure Pursuit ─────────────────────────────────────────────────────
+lookahead_dist_m:    6.0      # 전방 추종 거리 (m)
+min_lookahead_m:     3.0      # 최소 lookahead (저속 시)
+lookahead_speed_k:  0.5      # lookahead = min + k * speed
+
+# ── Speed control ────────────────────────────────────────────────────
+target_speed_mps:    3.0      # 기본 자율주행 속도 (m/s ≈ 10.8 km/h)
+max_speed_mps:       8.0      # 최대 속도 (m/s)
+speed_kp:            1.2      # 속도 P 제어 게인
+max_accel_mps2:      1.0      # 최대 가속도 (m/s²)
+max_decel_mps2:      2.0      # 최대 감속도 (m/s²)
+
+# ── Topics ───────────────────────────────────────────────────────────
+fix_topic:          "/fix"
+heading_topic:      "/heading"
+pvd_topic:          "probe_vehicle_data"
+tod_cmd_topic:      "/Vehicle/Control/control_cmd_data"
+auto_cmd_topic:     "/autonomous/control_cmd"
+out_cmd_topic:      "/Vehicle/Control/control_cmd_final"
+enable_topic:       "/autonomous/enable"
+
+# ── Lane follower ────────────────────────────────────────────────────
+lookahead_window:    80       # 전방 경로 윈도우 (waypoints 수)
+lane_offset_m:       0.0     # 차선 중심 오프셋 (m, 양수=좌, 음수=우)

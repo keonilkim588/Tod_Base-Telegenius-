@@ -66,9 +66,9 @@ tod_common/tod_msgs/CMakeFiles/tod_msgs_generate_messages_nodejs: /home/nvidia/t
 
 /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /opt/ros/noetic/lib/gennodejs/gen_nodejs.py
 /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg
-/home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg
 /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /opt/ros/noetic/share/std_msgs/msg/Header.msg
 /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg
+/home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg
 /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg/ControlCmd.js: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --blue --bold --progress-dir=/home/nvidia/tod_kona_ws/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Generating Javascript code from tod_msgs/ControlCmd.msg"
 	cd /home/nvidia/tod_kona_ws/build/tod_common/tod_msgs && ../../catkin_generated/env_cached.sh /usr/bin/python3 /opt/ros/noetic/share/gennodejs/cmake/../../../lib/gennodejs/gen_nodejs.py /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg -Itod_msgs:/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg -Igeometry_msgs:/opt/ros/noetic/share/geometry_msgs/cmake/../msg -Isensor_msgs:/opt/ros/noetic/share/sensor_msgs/cmake/../msg -Istd_msgs:/opt/ros/noetic/share/std_msgs/cmake/../msg -p tod_msgs -o /home/nvidia/tod_kona_ws/devel/share/gennodejs/ros/tod_msgs/msg

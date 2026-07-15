@@ -11,12 +11,16 @@
     </include>
 
     <include file="$(find tod_vehicle_bridge)/launch/tod_vehicle_bridge.launch">
-        <arg name="vehicleName" value="$(arg vehicleName)"/>
-        <arg name="vehicleNum" value="$(arg vehicleNum)"/>
-        <arg name="vehicleType" value="$(arg vehicleType)"/>
-        <arg name="isVehicle" value="$(arg isVehicle)"/>
-
+        <arg name="vehicleName"       value="$(arg vehicleName)"/>
+        <arg name="vehicleNum"        value="$(arg vehicleNum)"/>
+        <arg name="vehicleType"       value="$(arg vehicleType)"/>
+        <arg name="isVehicle"         value="$(arg isVehicle)"/>
+        <!-- mode_manager 출력을 kona_control_probe 입력으로 연결 -->
+        <arg name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
     </include>
+
+    <!-- 자율주행 패키지 -->
+    <include file="$(find tod_autonomous)/launch/tod_autonomous.launch"/>
 
     <include file="$(find tod_control)/launch/tod_control.launch">
         <arg name="isVehicle" value="$(arg isVehicle)"/>
@@ -24,14 +28,15 @@
 
     <include file="$(find tod_stream)/launch/tod_stream.launch">
         <arg name="isVehicle"   value="true"/>
-        <arg name="HostIP"      value=""/>          
+        <arg name="HostIP"      value=""/>
         <arg name="HostPort"    value="5000"/>
-        <arg name="Resolution"  value="SD"/>        
-        <arg name="BitRate"     value="1000000"/> 
+        <arg name="Resolution"  value="SD"/>
+        <arg name="BitRate"     value="1200000"/>
         <arg name="show_image"  value="false"/>
         <arg name="logging"     value="false"/>
     </include>
 
-
+    <!-- YOLO 객체 인식 + 위치 추정 → MQTT 전송 -->
+    <include file="$(find tod_yolo_vehicle)/launch/vehicle_yolo.launch"/>
 
 </launch>

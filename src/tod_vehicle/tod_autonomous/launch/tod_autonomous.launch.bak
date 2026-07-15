@@ -1,0 +1,48 @@
+<launch>
+  <!-- Localization: GPS → map frame pose + TF -->
+  <node pkg="tod_autonomous" type="localization_node.py" name="localization_node" output="screen">
+    <param name="proj_string"   value="+proj=tmerc +lat_0=36.7293749 +lon_0=127.442852 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"/>
+    <param name="map_frame"     value="map"/>
+    <param name="base_frame"    value="base_footprint"/>
+    <param name="fix_topic"     value="/fix"/>
+    <param name="heading_topic" value="/heading"/>
+  </node>
+
+  <!-- Map Server: xodr → lane path (latched) -->
+  <node pkg="tod_autonomous" type="map_server_node.py" name="map_server_node" output="screen">
+    <param name="xodr_path" value="/home/tod/kki/C_track_1_0_7.xodr"/>
+    <param name="sample_ds" value="0.5"/>
+    <param name="map_frame" value="map"/>
+  </node>
+
+  <!-- Lane Follower: current pose + map → target path -->
+  <node pkg="tod_autonomous" type="lane_follower_node.py" name="lane_follower_node" output="screen">
+    <param name="map_frame"        value="map"/>
+    <param name="lookahead_window" value="80"/>
+    <param name="lane_offset_m"    value="0.0"/>
+  </node>
+
+  <!-- Path Tracker: Pure Pursuit → ControlCmd -->
+  <node pkg="tod_autonomous" type="path_tracker_node.py" name="path_tracker_node" output="screen">
+    <param name="wheelbase_m"         value="2.6"/>
+    <param name="steering_ratio"      value="15.0"/>
+    <param name="max_steer_wheel_deg" value="450.0"/>
+    <param name="min_lookahead_m"     value="3.0"/>
+    <param name="lookahead_speed_k"   value="0.5"/>
+    <param name="target_speed_mps"    value="3.0"/>
+    <param name="max_speed_mps"       value="8.0"/>
+    <param name="speed_kp"            value="1.2"/>
+    <param name="max_accel_mps2"      value="1.0"/>
+    <param name="max_decel_mps2"      value="2.0"/>
+    <param name="auto_cmd_topic"      value="/autonomous/control_cmd"/>
+    <param name="pvd_topic"           value="probe_vehicle_data"/>
+  </node>
+
+  <!-- Mode Manager: TOD ↔ Autonomous arbitration -->
+  <node pkg="tod_autonomous" type="mode_manager_node.py" name="mode_manager_node" output="screen">
+    <param name="tod_cmd_topic"  value="/Vehicle/Control/control_cmd_data"/>
+    <param name="auto_cmd_topic" value="/autonomous/control_cmd"/>
+    <param name="out_cmd_topic"  value="/Vehicle/Control/control_cmd_final"/>
+    <param name="enable_topic"   value="/autonomous/enable"/>
+  </node>
+</launch>

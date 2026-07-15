@@ -31,4 +31,7 @@
 
     <include file="$(find tod_weather)/launch/weather_kma.launch"/>
 
+    <!-- YOLO 검출 결과 수신 (vehicle → MQTT → ROS 재발행) -->
+    <include file="$(find tod_yolo_vehicle)/launch/operator_yolo.launch"/>
+
 </launch>

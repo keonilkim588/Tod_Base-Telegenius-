@@ -31,6 +31,7 @@ void VehicleProbeSender::load_params_(){
   // 현 구현에선 사용하지 않지만 파라미터로 보관
   pnh_.param<std::string>("mqtt_username", mqtt_user_, mqtt_user_);
   pnh_.param<std::string>("mqtt_password", mqtt_pass_, mqtt_pass_);
+
 }
 
 void VehicleProbeSender::on_status_msg(const tod_msgs::Status::ConstPtr& status_msg)
@@ -163,6 +164,7 @@ void VehicleProbeSender::pub_its_pvd_msg_to_broker(const std::string& topic_name
     ROS_DEBUG("[VehicleProbeSender] Published ProbeVehicle (%zu bytes) → %s",
               (size_t)rosSer.num_bytes, topic_name.c_str());
   }
+
 }
 
 void VehicleProbeSender::update_time_stamp(){

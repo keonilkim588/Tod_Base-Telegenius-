@@ -29,6 +29,11 @@ StreamClient::StreamClient(ros::NodeHandle& nodeHandle) : nh_(nodeHandle)
     cam_name = "center";
     back_cap.open(back_cam_pipe, CAP_GSTREAMER);
     port += cam_index;
+
+    // center 카메라 프레임을 ROS 토픽으로 발행 (YOLO 등 로컬 노드 연동)
+    ros::NodeHandle gnh;
+    img_pub_ = gnh.advertise<sensor_msgs::Image>("/v4l/camera/image_raw", 1);
+    ROS_INFO("[StreamClient] Publishing center camera to /v4l/camera/image_raw");
   } else if (cam_index == 1) {
     cam_name = "left";  port += cam_index;
   } else if (cam_index == 2) {
@@ -162,6 +167,16 @@ void StreamClient::run() {
     if (!cap.read(frame) || frame.empty()) {
       ROS_WARN_THROTTLE(2.0, "[StreamClient] cap.read() failed/empty");
       continue;
+    }
+
+    // center 카메라 원본 프레임 ROS 토픽 발행
+    if (img_pub_ && img_pub_.getNumSubscribers() > 0) {
+      std_msgs::Header hdr;
+      hdr.stamp    = ros::Time::now();
+      hdr.frame_id = "camera_front";
+      sensor_msgs::ImagePtr ros_img =
+          cv_bridge::CvImage(hdr, "bgr8", frame).toImageMsg();
+      img_pub_.publish(ros_img);
     }
 
     if (cam_name=="center" && back_cap.isOpened()) {

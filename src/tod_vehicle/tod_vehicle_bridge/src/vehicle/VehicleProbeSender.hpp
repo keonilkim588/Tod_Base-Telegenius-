@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-// MQTT 클라이언트 (서버 주소는 URI: "tcp://<ip>:<port>" 기대)
+// MQTT 클라이언트
 #include <tod_network/mqtt_client_templated.h>
 
 namespace tod_vehicle {

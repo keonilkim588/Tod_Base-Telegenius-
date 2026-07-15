@@ -131,15 +131,9 @@ endif()
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for each subdirectory.
   include("/home/nvidia/tod_kona_ws/build/gtest/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/nr_v2x/nr_v2x_msgs/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/nr_v2x/tcpip_msgs/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_vehicle/tod_vehicle_config/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_vehicle/kona_driver_msgs/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_common/tod_network/cmake_install.cmake")
+  include("/home/nvidia/tod_kona_ws/build/vision_opencv/cv_bridge/cmake_install.cmake")
   include("/home/nvidia/tod_kona_ws/build/tod_common/tod_msgs/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_common/tod_helper/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_common/tod_core/cmake_install.cmake")
-  include("/home/nvidia/tod_kona_ws/build/tod_operator/tod_manager/cmake_install.cmake")
+  include("/home/nvidia/tod_kona_ws/build/tod_video/tod_stream/cmake_install.cmake")
 
 endif()
 

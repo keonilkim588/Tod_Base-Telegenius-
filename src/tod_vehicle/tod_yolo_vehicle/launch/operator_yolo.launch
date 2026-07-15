@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- MQTT 브로커 포트 (기본 1883) -->
+    <arg name="broker_port"  default="1883"/>
+
+    <!-- MQTT 수신 토픽 (vehicle_yolo_node 송신 토픽과 일치해야 함) -->
+    <arg name="mqtt_topic"   default="Vehicle/kona/detections"/>
+
+    <!-- Operator Status 토픽 (브로커 IP 획득 용) -->
+    <arg name="status_topic" default="/Operator/Manager/status_msg"/>
+
+    <!-- ROS 출력 토픽 -->
+    <arg name="gps_topic"    default="/Operator/detection/gps"/>
+    <arg name="boxes_topic"  default="/Operator/detection/boxes"/>
+
+    <node pkg="tod_yolo_vehicle" type="yolo_receiver_node.py"
+          name="yolo_receiver_node" output="screen">
+        <param name="broker_port"  value="$(arg broker_port)"/>
+        <param name="mqtt_topic"   value="$(arg mqtt_topic)"/>
+        <param name="status_topic" value="$(arg status_topic)"/>
+        <param name="gps_topic"    value="$(arg gps_topic)"/>
+        <param name="boxes_topic"  value="$(arg boxes_topic)"/>
+    </node>
+</launch>
