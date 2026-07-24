@@ -766,7 +766,7 @@ void v2xManagerWindow::get_probe_vehicle_data(const tod_msgs::ProbeVehicleData& 
   else if (p.vehicle_mode_status == 1) ui->label_RemoteStatus_Value->setText("Auto");
   else if (p.vehicle_mode_status == 2) ui->label_RemoteStatus_Value->setText("Remote");
 
-  if (map_bridge_) {
+  if (map_bridge_ && std::isfinite(p.longitude) && std::isfinite(p.latitude)) {
     emit map_bridge_->setCarPosition(p.longitude, p.latitude, p.heading, QString::fromStdString(p.vehicle_id));
   }
 
