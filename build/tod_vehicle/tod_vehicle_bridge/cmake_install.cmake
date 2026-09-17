@@ -53,6 +53,10 @@ if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/tod_vehicle_bridge" TYPE PROGRAM FILES "/home/nvidia/tod_kona_ws/build/tod_vehicle/tod_vehicle_bridge/catkin_generated/installspace/nmea_fix_quality_driver.py")
+endif()
+
+if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
   file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/tod_vehicle_bridge" TYPE DIRECTORY FILES
     "/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/include/tod_vehicle_bridge/"
     "/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/launch"

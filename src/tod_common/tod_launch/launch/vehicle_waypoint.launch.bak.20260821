@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- ══════════════════════════════════════════════════════════════
+         vehicle_waypoint.launch — 전체 스택 (waypoint 자율주행판)
+
+         vehicle.launch 와 동일하되 자율주행 부분만 교체한다:
+           tod_autonomous.launch      (레인렛)  ✗
+           waypoint_autonomous.launch (waypoint) ✓
+
+         vehicle.launch 는 그대로 두므로 레거시로 언제든 되돌아갈 수 있다
+         (바탕화면 TeleGenius 아이콘은 vehicle.launch 를 계속 사용).
+
+         ★ 둘을 동시에 띄우면 안 된다 — localization_node · mode_manager 이름이
+           겹쳐 기존 노드가 교체되고, control_cmd_final 발행자가 둘이 된다.
+
+         mode:=drive   실제 자율주행 (기본)
+         mode:=record  녹화만 (follower·mode_manager 미기동)
+         ══════════════════════════════════════════════════════════════ -->
+
+    <arg name="vehicleName" default="kona"/>
+    <arg name="vehicleNum"  default="123a4567"/>
+    <arg name="vehicleType" default="4"/>
+    <arg name="isVehicle"   default="true"/>
+
+    <!-- waypoint 스택 -->
+    <arg name="mode"      default="drive"/>   <!-- drive | record -->
+    <arg name="route"     default=""/>        <!-- 기동 시 자동 로드할 경로 이름 -->
+    <arg name="use_rviz"  default="false"/>
+    <arg name="use_panel" default="true"/>
+
+    <!-- 부가 기능 (문제 격리용으로 끌 수 있게) -->
+    <arg name="use_stream" default="true"/>
+    <arg name="use_yolo"   default="true"/>
+
+    <!-- Common -->
+    <include file="$(find tod_manager)/launch/tod_manager.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_vehicle_bridge)/launch/tod_vehicle_bridge.launch">
+        <arg name="vehicleName"       value="$(arg vehicleName)"/>
+        <arg name="vehicleNum"        value="$(arg vehicleNum)"/>
+        <arg name="vehicleType"       value="$(arg vehicleType)"/>
+        <arg name="isVehicle"         value="$(arg isVehicle)"/>
+        <!-- mode_manager 출력을 kona_control_probe 입력으로 연결 -->
+        <arg name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
+    </include>
+
+    <!-- ══ 자율주행: waypoint 스택 ═══════════════════════════════════
+         standalone=false — GPS 드라이버는 위 tod_vehicle_bridge 가 이미 띄운다 -->
+    <include file="$(find tod_autonomous)/launch/waypoint_autonomous.launch">
+        <arg name="mode"       value="$(arg mode)"/>
+        <arg name="route"      value="$(arg route)"/>
+        <arg name="standalone" value="false"/>
+        <arg name="use_rviz"   value="$(arg use_rviz)"/>
+        <arg name="use_panel"  value="$(arg use_panel)"/>
+    </include>
+
+    <include file="$(find tod_control)/launch/tod_control.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_stream)/launch/tod_stream.launch" if="$(arg use_stream)">
+        <arg name="isVehicle"   value="true"/>
+        <arg name="HostIP"      value=""/>
+        <arg name="HostPort"    value="5000"/>
+        <arg name="Resolution"  value="SD"/>
+        <arg name="BitRate"     value="1200000"/>
+        <arg name="show_image"  value="false"/>
+        <arg name="logging"     value="false"/>
+    </include>
+
+    <include file="$(find tod_yolo_vehicle)/launch/vehicle_yolo.launch"
+             if="$(arg use_yolo)"/>
+
+</launch>

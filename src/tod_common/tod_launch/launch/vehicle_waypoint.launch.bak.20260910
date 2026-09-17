@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- ══════════════════════════════════════════════════════════════
+         vehicle_waypoint.launch — 전체 스택 (waypoint 자율주행판)
+
+         vehicle.launch 와 동일하되 자율주행 부분만 교체한다:
+           tod_autonomous.launch      (레인렛)  ✗
+           waypoint_autonomous.launch (waypoint) ✓
+
+         vehicle.launch 는 그대로 두므로 레거시로 언제든 되돌아갈 수 있다
+         (바탕화면 TeleGenius 아이콘은 vehicle.launch 를 계속 사용).
+
+         ★ 둘을 동시에 띄우면 안 된다 — localization_node · mode_manager 이름이
+           겹쳐 기존 노드가 교체되고, control_cmd_final 발행자가 둘이 된다.
+
+         mode:=drive   실제 자율주행 (기본)
+         mode:=record  녹화만 (follower·mode_manager 미기동)
+         ══════════════════════════════════════════════════════════════ -->
+
+    <arg name="vehicleName" default="kona"/>
+    <arg name="vehicleNum"  default="123a4567"/>
+    <arg name="vehicleType" default="4"/>
+    <arg name="isVehicle"   default="true"/>
+
+    <!-- waypoint 스택 -->
+    <arg name="mode"      default="drive"/>   <!-- drive | record -->
+    <arg name="route"     default=""/>        <!-- 기동 시 자동 로드할 경로 이름 -->
+    <arg name="use_rviz"  default="false"/>
+    <arg name="use_panel" default="true"/>
+
+    <!-- ══ 부지(site) ═══════════════════════════════════════════════════
+         좌표계 원점(config/sites/<site>.yaml)과 경로 디렉터리(routes/<site>/)를
+         함께 고른다.
+
+         ★★ 차량을 다른 부지로 옮기면 이 기본값을 반드시 바꿀 것 ★★
+         2026-08-21: 오창 → KIAPI(대구) 이설에 따라 기본값을 KIAPI 로 변경.
+
+         이 인자가 없던 동안 풀스택은 항상 ochang 원점으로 떴다. 차량이 KIAPI
+         (35.647, 128.402) 에 있는데 원점이 오창(36.729, 127.443) 이면 148 km
+         떨어진 좌표가 나오고, 녹화도 routes/ochang/ 에 들어가 부지가 섞인다.
+         원점 불일치는 에러가 아니라 조용한 오프셋으로 나타나므로 특히 위험하다
+         (config/sites/README.md 참조).
+
+         2026-09-10: KIAPI 주행 시험을 위해 기본값을 KIAPI 로 되돌림.
+         (8/21 에 KIAPI 로 바꿨다가 오창 테스트 기간에 값만 ochang 으로
+          되돌아왔고, 주석은 그대로 남아 주석과 값이 어긋나 있었다.
+          바꿀 때는 이 줄의 날짜도 함께 갱신할 것.)
+
+         일시적으로 다른 부지로 띄우려면 인자로 덮는다:
+           bash ~/tod_exec/tod_launch_waypoint.sh site:=ochang
+      ══════════════════════════════════════════════════════════════════ -->
+    <arg name="site" default="KIAPI"/>
+
+    <!-- 섀도우 DR (관측 전용). 기본 켜짐 — docs/dr_mvp_shadow.md -->
+    <arg name="dr_shadow"     default="true"/>
+    <arg name="dr_shadow_csv" default=""/>
+
+    <!-- 부가 기능 (문제 격리용으로 끌 수 있게) -->
+    <arg name="use_stream" default="true"/>
+    <arg name="use_yolo"   default="true"/>
+
+    <!-- Common -->
+    <include file="$(find tod_manager)/launch/tod_manager.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_vehicle_bridge)/launch/tod_vehicle_bridge.launch">
+        <arg name="vehicleName"       value="$(arg vehicleName)"/>
+        <arg name="vehicleNum"        value="$(arg vehicleNum)"/>
+        <arg name="vehicleType"       value="$(arg vehicleType)"/>
+        <arg name="isVehicle"         value="$(arg isVehicle)"/>
+        <!-- mode_manager 출력을 kona_control_probe 입력으로 연결 -->
+        <arg name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
+    </include>
+
+    <!-- ══ 자율주행: waypoint 스택 ═══════════════════════════════════
+         standalone=false — GPS 드라이버는 위 tod_vehicle_bridge 가 이미 띄운다 -->
+    <include file="$(find tod_autonomous)/launch/waypoint_autonomous.launch">
+        <arg name="mode"       value="$(arg mode)"/>
+        <arg name="route"      value="$(arg route)"/>
+        <arg name="standalone" value="false"/>
+        <arg name="use_rviz"   value="$(arg use_rviz)"/>
+        <arg name="use_panel"  value="$(arg use_panel)"/>
+        <arg name="site"       value="$(arg site)"/>
+        <arg name="dr_shadow"     value="$(arg dr_shadow)"/>
+        <arg name="dr_shadow_csv" value="$(arg dr_shadow_csv)"/>
+    </include>
+
+    <include file="$(find tod_control)/launch/tod_control.launch">
+        <arg name="isVehicle" value="$(arg isVehicle)"/>
+    </include>
+
+    <include file="$(find tod_stream)/launch/tod_stream.launch" if="$(arg use_stream)">
+        <arg name="isVehicle"   value="true"/>
+        <arg name="HostIP"      value=""/>
+        <arg name="HostPort"    value="5000"/>
+        <arg name="Resolution"  value="SD"/>
+        <arg name="BitRate"     value="1200000"/>
+        <arg name="show_image"  value="false"/>
+        <arg name="logging"     value="false"/>
+    </include>
+
+    <include file="$(find tod_yolo_vehicle)/launch/vehicle_yolo.launch"
+             if="$(arg use_yolo)"/>
+
+</launch>

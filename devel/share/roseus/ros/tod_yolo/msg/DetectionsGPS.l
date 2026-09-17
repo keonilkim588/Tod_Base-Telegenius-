@@ -111,7 +111,7 @@
    self)
   )
 
-(setf (get tod_yolo::DetectionsGPS :md5sum-) "e05c2a0c7b284380a48b737386d5f63f")
+(setf (get tod_yolo::DetectionsGPS :md5sum-) "0ecd399a79509eab8a7cc46644d0b8ae")
 (setf (get tod_yolo::DetectionsGPS :datatype-) "tod_yolo/DetectionsGPS")
 (setf (get tod_yolo::DetectionsGPS :definition-)
       "std_msgs/Header         header
@@ -145,11 +145,12 @@ float32 world_y
 float32 dist
 float64 latitude
 float64 longitude
+float32 heading_deg
 
 ")
 
 
 
-(provide :tod_yolo/DetectionsGPS "e05c2a0c7b284380a48b737386d5f63f")
+(provide :tod_yolo/DetectionsGPS "0ecd399a79509eab8a7cc46644d0b8ae")
 
 

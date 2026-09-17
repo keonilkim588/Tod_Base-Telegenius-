@@ -14,7 +14,7 @@
 
 (defclass tod_yolo::DetectionGPS
   :super ros::object
-  :slots (_class_name _confidence _world_x _world_y _dist _latitude _longitude ))
+  :slots (_class_name _confidence _world_x _world_y _dist _latitude _longitude _heading_deg ))
 
 (defmethod tod_yolo::DetectionGPS
   (:init
@@ -26,6 +26,7 @@
     ((:dist __dist) 0.0)
     ((:latitude __latitude) 0.0)
     ((:longitude __longitude) 0.0)
+    ((:heading_deg __heading_deg) 0.0)
     )
    (send-super :init)
    (setq _class_name (string __class_name))
@@ -35,6 +36,7 @@
    (setq _dist (float __dist))
    (setq _latitude (float __latitude))
    (setq _longitude (float __longitude))
+   (setq _heading_deg (float __heading_deg))
    self)
   (:class_name
    (&optional __class_name)
@@ -57,6 +59,9 @@
   (:longitude
    (&optional __longitude)
    (if __longitude (setq _longitude __longitude)) _longitude)
+  (:heading_deg
+   (&optional __heading_deg)
+   (if __heading_deg (setq _heading_deg __heading_deg)) _heading_deg)
   (:serialization-length
    ()
    (+
@@ -74,6 +79,8 @@
     8
     ;; float64 _longitude
     8
+    ;; float32 _heading_deg
+    4
     ))
   (:serialize
    (&optional strm)
@@ -93,6 +100,8 @@
        (sys::poke _latitude (send s :buffer) (send s :count) :double) (incf (stream-count s) 8)
      ;; float64 _longitude
        (sys::poke _longitude (send s :buffer) (send s :count) :double) (incf (stream-count s) 8)
+     ;; float32 _heading_deg
+       (sys::poke _heading_deg (send s :buffer) (send s :count) :float) (incf (stream-count s) 4)
      ;;
      (if (null strm) (get-output-stream-string s))))
   (:deserialize
@@ -111,11 +120,13 @@
      (setq _latitude (sys::peek buf ptr- :double)) (incf ptr- 8)
    ;; float64 _longitude
      (setq _longitude (sys::peek buf ptr- :double)) (incf ptr- 8)
+   ;; float32 _heading_deg
+     (setq _heading_deg (sys::peek buf ptr- :float)) (incf ptr- 4)
    ;;
    self)
   )
 
-(setf (get tod_yolo::DetectionGPS :md5sum-) "6fd5d45501e98a12218cba7423db61ec")
+(setf (get tod_yolo::DetectionGPS :md5sum-) "e3c5e109d40c769244df278e8854141a")
 (setf (get tod_yolo::DetectionGPS :datatype-) "tod_yolo/DetectionGPS")
 (setf (get tod_yolo::DetectionGPS :definition-)
       "string  class_name
@@ -125,11 +136,12 @@ float32 world_y
 float32 dist
 float64 latitude
 float64 longitude
+float32 heading_deg
 
 ")
 
 
 
-(provide :tod_yolo/DetectionGPS "6fd5d45501e98a12218cba7423db61ec")
+(provide :tod_yolo/DetectionGPS "e3c5e109d40c769244df278e8854141a")
 
 

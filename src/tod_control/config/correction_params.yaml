@@ -1,0 +1,112 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CorrectionAlgorithm 파라미터
+#
+# 이 노드의 1차 목적은 Operator→차량 **단방향 지연 계측**이다.
+# 제어 개입(enable_correction / enable_timeout_brake)은 기본 비활성이며,
+# 실차에서 지연 분포를 실측하고 파라미터를 검증한 뒤에 켠다.
+#
+# ※ 이름은 관례상 RTT 라 부르지만 실제로 재는 값은 왕복이 아니라 단방향이다.
+#    delay_threshold_ms 100 은 왕복 약 200 ms 에 해당한다.
+#    구 이름(rtt_threshold_ms / alpha_rtt_scale / rtt_steer_scale)도 계속 읽는다.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ══ 계측 ═════════════════════════════════════════════════════════════════════
+
+# [ms] Filter 1 개입 시작 지연 임계치 (제어 활성 시에만 의미)
+delay_threshold_ms: 100.0
+
+# [ms] 제어 경로에 넘길 지연값의 상한. 진단 토픽(~delay_ms)은 클램프하지 않은
+#      원값을 내보낸다 — 음수(클럭 스큐)를 가리지 않기 위해서다.
+delay_clamp_max_ms: 2000.0
+
+# [s] 통계 창 / 발행 주기 (~delay_stats)
+stats_window_sec: 10.0
+stats_period_sec: 1.0
+
+# 창 안의 음수 지연 비율이 이 값을 넘으면 시각 동기 경고 + ~sync_ok=false
+neg_delay_warn_ratio: 0.02
+
+# 지연 로그 CSV 경로. 빈 문자열 = 기록 안 함.
+#   예) "/home/nvidia/tod_logs/delay.csv"
+#   컬럼: recv_sec, stamp_sec, delay_ms_raw, delay_ms_ctrl, speed_mps, stamp_missing
+log_csv_path: ""
+
+# ══ 제어 개입 (기본 전부 비활성) ══════════════════════════════════════════════
+#
+# ★ 켜기 전에 반드시 배선을 확인할 것.
+#   이 노드의 출력은 control_cmd_corrected 이며 control_cmd_final 이 아니다.
+#   control_cmd_final 은 mode_manager_node 가 발행한다. 여기에 두 번째 발행자가
+#   붙으면 TOD 모드에서 보정이 반쯤 무효가 되고, 자율주행 모드에서는 모드 중재를
+#   우회해 TOD 명령이 차량에 도달한다.
+#   직렬로 끼우려면 mode_manager 의 tod_cmd_topic 을 control_cmd_corrected 로
+#   바꿔야 한다 (tod_control.launch 주석 참조).
+
+# Filter 1/2 를 적용한 ControlCmd 발행
+enable_correction: false
+
+# 명령 두절 시 비상 감속 발행. false 면 경고 + ~comm_ok=false 만.
+enable_timeout_brake: false
+
+# [s] 이 시간 동안 명령 미수신 시 두절로 판정
+timeout_sec: 0.5
+
+# [m/s^2] 두절 시 종방향 명령. 차량이 실제로 읽는 필드는 acceleration 이며
+#         kona_control_probe 가 [-3, +1] 로 클램프한다. -3.0 = 최대 제동.
+#         (control.brake 는 차량측 소비자가 없어 단독으로는 제동되지 않는다)
+emergency_decel_mps2: -3.0
+
+# 두절 시 조향 유지 여부. 주행 중 0 으로 꺾으면 급직진이 되므로 기본 유지.
+emergency_hold_steering: true
+
+# ══ Filter 1: 지연 대응형 평활화 ══════════════════════════════════════════════
+
+# 기본 평활화 강도. 0=필터없음, 1=완전고정. 지연 증가분에 따라 자동 강화.
+alpha_base: 0.4
+
+# 지연 초과분(ms)당 alpha 증가량 (예: delay=200ms → 0.4 + 100*0.001 = 0.5)
+alpha_delay_scale: 0.001
+
+# alpha 상한
+alpha_max: 0.85
+
+# ══ Filter 2: 동적 Safety Envelope — 조향 ═════════════════════════════════════
+#
+# ★ 단위 주의: ControlCmd.control.steering_angle 은 **스티어링 휠 각도 [deg]** 다.
+#   노면각(±40°) 이 아니다. Kona 는 maximum_steering_wheel_angle = 7.8538 rad
+#   = ±450° (vehicle_config/kona/vehicle-params.yaml). 조향비는 약 11.25:1.
+#   여기에 ±30 같은 노면각 스케일 값을 넣으면 조향 권한이 전체의 6.7% 로
+#   줄어 차량이 사실상 회전하지 못한다.
+
+# [deg] 차량 물리 상한. 타당성 검사(경고)에만 쓴다.
+max_swa_deg: 450.0
+
+# [deg] 통신 양호 시 기본 최대 조향각. 450 = 제한 없음(기본).
+max_steer_base_deg: 450.0
+
+# [deg] 최소 허용 조향각 — 어떤 상황에서도 이 값 이하로 내려가지 않는다.
+min_steer_deg: 45.0
+
+# [deg/(m/s)] 차속 1 m/s 증가당 max_steer 감소량. 0 = 속도 제한 없음(기본).
+#   ±450 스케일 예시) 10 m/s 에서 절반으로 줄이려면 22.5
+speed_steer_scale: 0.0
+
+# [deg/ms] 지연 1 ms 증가당 max_steer 감소량. 0 = 지연 제한 없음(기본).
+#   ±450 스케일 예시) 200 ms 에서 100° 줄이려면 0.5
+delay_steer_scale: 0.0
+
+# ══ Filter 2: 동적 Safety Envelope — 종방향 ═══════════════════════════════════
+#
+# ★ 차량이 읽는 종방향 필드는 acceleration [m/s^2] 이다.
+#   control.throttle / control.brake 는 차량측 소비자가 없어 손대도 효과가 없다.
+#   kona_control_probe 가 [-3, +1] 로 클램프한다. 가속만 제한하고 감속은
+#   건드리지 않는다.
+
+# [m/s^2] 통신 양호 시 기본 최대 가속
+max_accel_base_mps2: 1.0
+
+# [m/s^2] 가속 상한의 하한
+min_accel_limit_mps2: 0.1
+
+# [m/s^2 per ms] 지연 1 ms 증가당 최대 가속 감소량. 0 = 제한 없음(기본).
+#   예시) 200 ms 에서 1.0 → 0.6 으로 줄이려면 0.002
+delay_accel_scale: 0.0

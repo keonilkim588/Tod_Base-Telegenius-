@@ -31,11 +31,28 @@ import paho.mqtt.client as mqtt
 _METERS_PER_DEG_LAT = 111320.0
 
 
+def _estimate_object_heading(x1, y1, x2, y2, veh_hdg):
+    """bbox 가로/세로 비율로 객체 헤딩 추정.
+    aspect > 1.5 → 측면 노출(횡단 이동) → veh_hdg + 90°
+    aspect ≤ 1.5 → 정면/후면 노출(동일 방향) → veh_hdg
+    """
+    bw = x2 - x1
+    bh = y2 - y1
+    aspect = bw / bh if bh > 0 else 1.0
+    if aspect > 1.5:
+        return (veh_hdg + 90.0) % 360.0
+    return veh_hdg % 360.0
+
+
 def _relative_to_gps(world_x, world_y, lat0, lon0, heading_deg):
-    """차량 기준 상대좌표 (m) → 절대 GPS (WGS-84 도 단위)."""
+    """차량 기준 상대좌표 (m) → 절대 GPS (WGS-84 도 단위).
+
+    world_x = 전방, world_y = 좌측 (ipm.py 규약)
+    heading_deg = GNSS 방위각 (북 기준 시계방향)
+    """
     theta = math.radians(heading_deg)
-    delta_east  = world_x * math.cos(theta) - world_y * math.sin(theta)
-    delta_north = world_x * math.sin(theta) + world_y * math.cos(theta)
+    delta_east  = world_x * math.sin(theta) - world_y * math.cos(theta)
+    delta_north = world_x * math.cos(theta) + world_y * math.sin(theta)
     delta_lat = delta_north / _METERS_PER_DEG_LAT
     delta_lon = delta_east  / (_METERS_PER_DEG_LAT * math.cos(math.radians(lat0)))
     return lat0 + delta_lat, lon0 + delta_lon
@@ -273,6 +290,9 @@ class VehicleYoloNode:
                 else:
                     obj_lat = obj_lon = 0.0
 
+                # ── 객체 헤딩 추정 (bbox 종횡비 기반) ─────────────────
+                obj_hdg = _estimate_object_heading(x1, y1, x2, y2, veh_hdg) if gps_ok else 0.0
+
                 # ── BoundingBoxes (로컬 ROS) ──────────────────────────
                 b = BoundingBox()
                 b.class_name = cls_name
@@ -292,20 +312,22 @@ class VehicleYoloNode:
                 dg.world_x    = wx    if pos_ok else 0.0
                 dg.world_y    = wy    if pos_ok else 0.0
                 dg.dist       = dist  if pos_ok else 0.0
-                dg.latitude   = obj_lat
-                dg.longitude  = obj_lon
+                dg.latitude    = obj_lat
+                dg.longitude   = obj_lon
+                dg.heading_deg = obj_hdg
                 gps_msg.objects.append(dg)
 
                 # ── JSON (MQTT 전송) ───────────────────────────────────
                 json_objects.append({
-                    "class":     cls_name,
-                    "conf":      round(conf_val, 3),
-                    "bbox":      [x1, y1, x2, y2],
-                    "dist_m":    round(dist, 2)  if pos_ok else None,
-                    "world_x":   round(wx, 2)    if pos_ok else None,
-                    "world_y":   round(wy, 2)    if pos_ok else None,
-                    "latitude":  round(obj_lat, 7) if pos_ok and gps_ok else None,
-                    "longitude": round(obj_lon, 7) if pos_ok and gps_ok else None,
+                    "class":       cls_name,
+                    "conf":        round(conf_val, 3),
+                    "bbox":        [x1, y1, x2, y2],
+                    "dist_m":      round(dist, 2)    if pos_ok else None,
+                    "world_x":     round(wx, 2)      if pos_ok else None,
+                    "world_y":     round(wy, 2)      if pos_ok else None,
+                    "latitude":    round(obj_lat, 7) if pos_ok and gps_ok else None,
+                    "longitude":   round(obj_lon, 7) if pos_ok and gps_ok else None,
+                    "heading_deg": round(obj_hdg, 1) if gps_ok else None,
                 })
 
         self.pub_boxes.publish(boxes_msg)

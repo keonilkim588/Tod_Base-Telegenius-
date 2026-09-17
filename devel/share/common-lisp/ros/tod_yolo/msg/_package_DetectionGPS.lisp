@@ -13,4 +13,6 @@
           LATITUDE
           LONGITUDE-VAL
           LONGITUDE
+          HEADING_DEG-VAL
+          HEADING_DEG
 ))

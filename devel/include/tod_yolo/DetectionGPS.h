@@ -30,7 +30,8 @@ struct DetectionGPS_
     , world_y(0.0)
     , dist(0.0)
     , latitude(0.0)
-    , longitude(0.0)  {
+    , longitude(0.0)
+    , heading_deg(0.0)  {
     }
   DetectionGPS_(const ContainerAllocator& _alloc)
     : class_name(_alloc)
@@ -39,7 +40,8 @@ struct DetectionGPS_
     , world_y(0.0)
     , dist(0.0)
     , latitude(0.0)
-    , longitude(0.0)  {
+    , longitude(0.0)
+    , heading_deg(0.0)  {
   (void)_alloc;
     }
 
@@ -65,6 +67,9 @@ struct DetectionGPS_
 
    typedef double _longitude_type;
   _longitude_type longitude;
+
+   typedef float _heading_deg_type;
+  _heading_deg_type heading_deg;
 
 
 
@@ -101,7 +106,8 @@ bool operator==(const ::tod_yolo::DetectionGPS_<ContainerAllocator1> & lhs, cons
     lhs.world_y == rhs.world_y &&
     lhs.dist == rhs.dist &&
     lhs.latitude == rhs.latitude &&
-    lhs.longitude == rhs.longitude;
+    lhs.longitude == rhs.longitude &&
+    lhs.heading_deg == rhs.heading_deg;
 }
 
 template<typename ContainerAllocator1, typename ContainerAllocator2>
@@ -158,12 +164,12 @@ struct MD5Sum< ::tod_yolo::DetectionGPS_<ContainerAllocator> >
 {
   static const char* value()
   {
-    return "6fd5d45501e98a12218cba7423db61ec";
+    return "e3c5e109d40c769244df278e8854141a";
   }
 
   static const char* value(const ::tod_yolo::DetectionGPS_<ContainerAllocator>&) { return value(); }
-  static const uint64_t static_value1 = 0x6fd5d45501e98a12ULL;
-  static const uint64_t static_value2 = 0x218cba7423db61ecULL;
+  static const uint64_t static_value1 = 0xe3c5e109d40c7692ULL;
+  static const uint64_t static_value2 = 0x44df278e8854141aULL;
 };
 
 template<class ContainerAllocator>
@@ -189,6 +195,7 @@ struct Definition< ::tod_yolo::DetectionGPS_<ContainerAllocator> >
 "float32 dist\n"
 "float64 latitude\n"
 "float64 longitude\n"
+"float32 heading_deg\n"
 ;
   }
 
@@ -214,6 +221,7 @@ namespace serialization
       stream.next(m.dist);
       stream.next(m.latitude);
       stream.next(m.longitude);
+      stream.next(m.heading_deg);
     }
 
     ROS_DECLARE_ALLINONE_SERIALIZER
@@ -246,6 +254,8 @@ struct Printer< ::tod_yolo::DetectionGPS_<ContainerAllocator> >
     Printer<double>::stream(s, indent + "  ", v.latitude);
     s << indent << "longitude: ";
     Printer<double>::stream(s, indent + "  ", v.longitude);
+    s << indent << "heading_deg: ";
+    Printer<float>::stream(s, indent + "  ", v.heading_deg);
   }
 };
 

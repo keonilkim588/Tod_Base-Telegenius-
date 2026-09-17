@@ -39,4 +39,14 @@
     <!-- YOLO 객체 인식 + 위치 추정 → MQTT 전송 -->
     <include file="$(find tod_yolo_vehicle)/launch/vehicle_yolo.launch"/>
 
+    <!-- ══ 제어권별 주행 마일리지 (TOD / 매뉴얼 / 자율주행) ══════════
+         waypoint 스택(vehicle_waypoint.launch)과 동일한 노드다.
+         두 스택은 동시에 띄우지 않으므로 이름 충돌은 없다.
+           누적 : ~/tod_logs/mileage_totals.json  (양쪽 스택이 같은 파일에 누적)
+           세션 : ~/tod_logs/mileage_<날짜시각>.csv                        -->
+    <arg name="use_mileage" default="true"/>
+    <node name="mileage_logger" pkg="tod_autonomous" type="mileage_logger.py"
+          output="screen" respawn="true"
+          if="$(eval isVehicle and use_mileage)"/>
+
 </launch>

@@ -8,7 +8,7 @@ import struct
 
 
 class DetectionGPS(genpy.Message):
-  _md5sum = "6fd5d45501e98a12218cba7423db61ec"
+  _md5sum = "e3c5e109d40c769244df278e8854141a"
   _type = "tod_yolo/DetectionGPS"
   _has_header = False  # flag to mark the presence of a Header object
   _full_text = """string  class_name
@@ -18,9 +18,10 @@ float32 world_y
 float32 dist
 float64 latitude
 float64 longitude
+float32 heading_deg
 """
-  __slots__ = ['class_name','confidence','world_x','world_y','dist','latitude','longitude']
-  _slot_types = ['string','float32','float32','float32','float32','float64','float64']
+  __slots__ = ['class_name','confidence','world_x','world_y','dist','latitude','longitude','heading_deg']
+  _slot_types = ['string','float32','float32','float32','float32','float64','float64','float32']
 
   def __init__(self, *args, **kwds):
     """
@@ -30,7 +31,7 @@ float64 longitude
     changes.  You cannot mix in-order arguments and keyword arguments.
 
     The available fields are:
-       class_name,confidence,world_x,world_y,dist,latitude,longitude
+       class_name,confidence,world_x,world_y,dist,latitude,longitude,heading_deg
 
     :param args: complete set of field values, in .msg order
     :param kwds: use keyword arguments corresponding to message field names
@@ -53,6 +54,8 @@ float64 longitude
         self.latitude = 0.
       if self.longitude is None:
         self.longitude = 0.
+      if self.heading_deg is None:
+        self.heading_deg = 0.
     else:
       self.class_name = ''
       self.confidence = 0.
@@ -61,6 +64,7 @@ float64 longitude
       self.dist = 0.
       self.latitude = 0.
       self.longitude = 0.
+      self.heading_deg = 0.
 
   def _get_types(self):
     """
@@ -81,7 +85,7 @@ float64 longitude
         length = len(_x)
       buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self
-      buff.write(_get_struct_4f2d().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude))
+      buff.write(_get_struct_4f2df().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -105,8 +109,8 @@ float64 longitude
         self.class_name = str[start:end]
       _x = self
       start = end
-      end += 32
-      (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude,) = _get_struct_4f2d().unpack(str[start:end])
+      end += 36
+      (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg,) = _get_struct_4f2df().unpack(str[start:end])
       return self
     except struct.error as e:
       raise genpy.DeserializationError(e)  # most likely buffer underfill
@@ -126,7 +130,7 @@ float64 longitude
         length = len(_x)
       buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
       _x = self
-      buff.write(_get_struct_4f2d().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude))
+      buff.write(_get_struct_4f2df().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -151,8 +155,8 @@ float64 longitude
         self.class_name = str[start:end]
       _x = self
       start = end
-      end += 32
-      (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude,) = _get_struct_4f2d().unpack(str[start:end])
+      end += 36
+      (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg,) = _get_struct_4f2df().unpack(str[start:end])
       return self
     except struct.error as e:
       raise genpy.DeserializationError(e)  # most likely buffer underfill
@@ -161,9 +165,9 @@ _struct_I = genpy.struct_I
 def _get_struct_I():
     global _struct_I
     return _struct_I
-_struct_4f2d = None
-def _get_struct_4f2d():
-    global _struct_4f2d
-    if _struct_4f2d is None:
-        _struct_4f2d = struct.Struct("<4f2d")
-    return _struct_4f2d
+_struct_4f2df = None
+def _get_struct_4f2df():
+    global _struct_4f2df
+    if _struct_4f2df is None:
+        _struct_4f2df = struct.Struct("<4f2df")
+    return _struct_4f2df

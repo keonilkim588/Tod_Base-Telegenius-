@@ -10,13 +10,41 @@
   <arg name="time_ref_source" default="nmea" />
   <arg name="useRMC" default="false" />
 
-  <node pkg="nmea_navsat_driver" name="nmea_serial_driver_node"  type="nmea_serial_driver" output="screen">
+  <!-- ══ 발행 레이트 분주 ══════════════════════════════════════════════
+       rate_div=1 → 분주 없음(수신기 그대로 20 Hz), 2 → 10 Hz.
+       되돌리려면 이 값을 1 로 바꾸고 노드만 재기동하면 된다 (빌드 불필요).
+
+       ★ 시리얼 트래픽은 줄지 않는다. 20 Hz 실측 3755 B/s = 115200 의 32.6%,
+         체크섬오류 0 · 프레이밍오류 0 (2026-08-19). 바이트는 그대로 다 건너오고
+         이 노드가 읽은 뒤 버린다. 포트 대역폭을 실제로 줄이려면 수신기 출력
+         레이트를 바꿔야 하는데 이 포트에는 ASCII 설정 채널이 없다
+         (벤더 질의 15종 전부 무응답). 즉 줄어드는 것은 ROS 다운스트림 부하뿐.
+
+       ★ decimate_diag=true 이면 /fix_quality 와 /fix_diag 도 같이 분주한다.
+         즉 GGA 유래 전 토픽이 10 Hz 가 되어 에폭 단위로 완전히 일관된다.
+         대가: /fix_quality 는 자율주행 진입·중단을 가르는 안전 게이팅 신호라
+         품질 저하 감지가 50 ms → 100 ms 로 늦어지고, /fix_diag 는 지금 조사
+         중인 RTK 열화의 진단 분해능이 절반이 된다. 진단만 되살리려면
+         decimate_diag:=false (레이트 분주는 그대로 유지됨).
+
+       ★ 10 Hz 는 여유를 깎는다: $GNHDT 가 유일한 헤딩 소스이고
+         (정차 시 RMC true_course = nan), follower 제어 루프가 20 Hz +
+         pose_timeout_s 0.3 이다. 주행 전 rostopic hz /Vehicle/kona/interface/fix
+         로 10 Hz 를 확인하고, LOST 오발동이 늘면 되돌릴 것. -->
+  <arg name="rate_div"      default="1" />
+  <arg name="decimate_diag" default="false" />
+
+  <!-- nmea_navsat_driver의 nmea_serial_driver를 대체: 동작은 동일하고, RTK Fixed(4)/Float(5)
+       구분을 위해 GGA fix quality를 /fix_quality (std_msgs/UInt8) 로 추가 발행함 -->
+  <node pkg="tod_vehicle_bridge" name="nmea_serial_driver_node"  type="nmea_fix_quality_driver.py" output="screen">
     <param name="port" value="$(arg port)"/>
     <param name="baud" value="$(arg baud)" />
     <param name="frame_id" value="$(arg frame_id)" />
     <param name="use_GNSS_time" value="$(arg use_GNSS_time)" />
     <param name="time_ref_source" value="$(arg time_ref_source)" />
     <param name="useRMC" value="$(arg useRMC)" />
+    <param name="rate_div" value="$(arg rate_div)" />
+    <param name="decimate_diag" value="$(arg decimate_diag)" />
   </node>
 
 </launch>

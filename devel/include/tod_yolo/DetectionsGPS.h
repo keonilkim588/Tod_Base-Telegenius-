@@ -148,12 +148,12 @@ struct MD5Sum< ::tod_yolo::DetectionsGPS_<ContainerAllocator> >
 {
   static const char* value()
   {
-    return "e05c2a0c7b284380a48b737386d5f63f";
+    return "0ecd399a79509eab8a7cc46644d0b8ae";
   }
 
   static const char* value(const ::tod_yolo::DetectionsGPS_<ContainerAllocator>&) { return value(); }
-  static const uint64_t static_value1 = 0xe05c2a0c7b284380ULL;
-  static const uint64_t static_value2 = 0xa48b737386d5f63fULL;
+  static const uint64_t static_value1 = 0x0ecd399a79509eabULL;
+  static const uint64_t static_value2 = 0x8a7cc46644d0b8aeULL;
 };
 
 template<class ContainerAllocator>
@@ -203,6 +203,7 @@ struct Definition< ::tod_yolo::DetectionsGPS_<ContainerAllocator> >
 "float32 dist\n"
 "float64 latitude\n"
 "float64 longitude\n"
+"float32 heading_deg\n"
 ;
   }
 

@@ -1,0 +1,23 @@
+created: '2026-08-06T16:16:59'
+raw_source: raw/VILS_01_20260806_155244_raw.csv
+record_min_ds: 0.2
+record_duration_s: null
+rebuilt: true
+sample_ds: 0.5
+postprocess_mode: smooth
+smooth_window: 11
+v_target_mps: 1.5
+a_dec_mps2: 1.5
+raw_points: 210
+low_quality_points: 0
+trim_stationary_s: 2.0
+trim_speed_mps: 0.1
+trimmed_head: 1
+trimmed_tail: 4
+name: VILS_01
+proj_string: +proj=tmerc +lat_0=36.7293749 +lon_0=127.442852 +k=1 +x_0=0 +y_0=0 +datum=WGS84
+  +units=m +no_defs
+is_loop: false
+n_points: 108
+length_m: 53.098
+mean_ds_m: 0.4962

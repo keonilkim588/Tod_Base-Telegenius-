@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- ══════════════════════════════════════════════════════════════
+       bench_stationary.launch — 정차 실차 벤치 테스트 전용
+
+       Phase 5 ① 용. 필요한 최소 노드만 띄운다:
+         kona_can_bridge      CAN ↔ ROS
+         kona_control_probe   ControlCmd → primary/second command
+
+       일부러 띄우지 않는 것:
+         mode_manager      control_cmd_final 에 발행자가 둘이 되면 안 됨
+         waypoint_follower 이 테스트는 수동 명령 주입으로 한다
+         tod_control/stream/yolo/manager  불필요
+
+       ★ vehicle.launch 가 떠 있으면 먼저 내릴 것 (rosnode list 확인)
+       ★ 워치독 미구현 상태이므로 rostopic pub 로 직접 명령하지 말 것.
+         반드시 scripts/bench_stationary_test.py 를 쓴다 (종료 시 자동 해제)
+       ══════════════════════════════════════════════════════════════ -->
+
+  <arg name="ns"         default="Vehicle/kona/interface"/>
+  <arg name="can_device" default="can0"/>
+  <arg name="loop_rate_hz" default="50.0"/>
+
+  <!-- 정차 테스트이므로 거버너 상한을 최저로 묶어둔다 -->
+  <arg name="gov_vmax_mps" default="1.0"/>
+
+  <group ns="$(arg ns)">
+    <include file="$(find kona_can_bridge)/launch/kona_can_bridge.launch">
+      <arg name="can_device"   value="$(arg can_device)"/>
+      <arg name="filters_yaml" value="$(find kona_can_bridge)/config/socketcan_filters.yaml"/>
+      <arg name="rx_topic"     value="can/rx"/>
+      <arg name="tx_topic"     value="can/tx"/>
+      <arg name="rx_queue"     value="100"/>
+    </include>
+
+    <node pkg="tod_vehicle_bridge" name="kona_control_probe_node"
+          type="kona_control_probe_node" output="screen">
+      <param name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
+      <param name="loop_rate_hz"      value="$(arg loop_rate_hz)"/>
+      <param name="speed_is_kmh"      value="true"/>
+
+      <param name="steer_report_topic" value="/$(arg ns)/steer_report"/>
+      <param name="acc_report_topic"   value="/$(arg ns)/acc_report"/>
+      <param name="brake_report_topic" value="/$(arg ns)/brake_report"/>
+      <param name="wheel_report_topic" value="/$(arg ns)/wheel_report"/>
+      <param name="gear_report_topic"  value="/$(arg ns)/gear_report"/>
+      <param name="fix_topic"          value="/$(arg ns)/fix"/>
+      <param name="heading_topic"      value="/$(arg ns)/heading"/>
+      <param name="pvd_topic"          value="probe_vehicle_data"/>
+
+      <param name="gov_enabled"  value="true"/>
+      <param name="gov_vmax_mps" value="$(arg gov_vmax_mps)"/>
+      <param name="gov_hyst_mps" value="0.7"/>
+      <param name="gov_Kp"       value="1.5"/>
+      <param name="gov_a_min"    value="-3.0"/>
+      <param name="gov_a_max"    value="1.0"/>
+      <param name="eps_speed"    value="150"/>
+    </node>
+  </group>
+
+</launch>

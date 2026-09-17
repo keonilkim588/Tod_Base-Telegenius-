@@ -9,7 +9,7 @@
 # modified environment variables
 export CMAKE_PREFIX_PATH="/home/nvidia/tod_kona_ws/devel:$CMAKE_PREFIX_PATH"
 export LD_LIBRARY_PATH="/home/nvidia/tod_kona_ws/devel/lib:$LD_LIBRARY_PATH"
-export PKG_CONFIG_PATH='/home/nvidia/tod_kona_ws/devel/lib/pkgconfig:/opt/ros/noetic/lib/pkgconfig:/opt/opencv-4.5.5/lib/pkgconfig'
+export PKG_CONFIG_PATH="/home/nvidia/tod_kona_ws/devel/lib/pkgconfig:$PKG_CONFIG_PATH"
 export PWD='/home/nvidia/tod_kona_ws/build'
 export PYTHONPATH="/home/nvidia/tod_kona_ws/devel/lib/python3/dist-packages:$PYTHONPATH"
 export ROS_PACKAGE_PATH="/home/nvidia/tod_kona_ws/src:$ROS_PACKAGE_PATH"

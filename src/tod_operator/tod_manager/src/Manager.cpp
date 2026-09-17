@@ -9,7 +9,24 @@ Manager::Manager(const std::string& pathToYamlFile,
                  const std::string& searchedKey)
   : ip_addr_checker(new IPv4ValidityChecker)
 {
-  init_its_status_msg_data();
+  // ★ 역할을 가장 먼저 확정한다. init_its_status_msg_data() 가 isVehicle_ 로
+  //   mode_status_(MQTT 토픽을 결정하는 값)를 정하는데, 예전에는 파라미터를
+  //   그보다 한참 뒤에 읽어서 언제나 기본값 false → mode_status_=1(Operator)
+  //   로 굳었다. 그 결과 차량이 자기 상태를 "Operator/Manager/status_msg" 에
+  //   올리고 "Vehicle/Manager/status_msg" 를 구독해, 양방향 상태 교환이
+  //   통째로 죽어 있었다 (실측: Vehicle/Manager/status_msg 0 Hz).
+  //
+  //   창 생성보다도 앞이어야 한다 — 창 생성자가 radioButton_Vehicle 을 눌러
+  //   신호를 보내지만 아직 connect 전이라 그 신호는 버려진다.
+  {
+    ros::NodeHandle pnh("~");
+    if (!pnh.param<bool>("isVehicle", isVehicle_, false))
+      nh_.param<bool>("isVehicle", isVehicle_, false);
+  }
+  ROS_WARN("[Manager] 역할: %s (isVehicle=%s)",
+           isVehicle_ ? "차량" : "오퍼레이터", isVehicle_ ? "true" : "false");
+
+  init_its_status_msg_data();   // 여기서 mode_status_ 가 isVehicle_ 로 정해진다
 
   // 창 생성
   its_v2xManagerWindow = new v2xManagerWindow(pathToYamlFile, searchedKey, this);
@@ -51,6 +68,22 @@ Manager::Manager(const std::string& pathToYamlFile,
   connect(this, &Manager::signal_socket_id,
           its_v2xManagerWindow, &v2xManagerWindow::get_socket_id);
 
+  // 차량측 waypoint 패널의 [TOD 복귀] → 이 창을 앞으로.
+  // ROS 콜백은 AsyncSpinner 스레드에서 오므로 시그널(큐 연결)을 반드시 거친다.
+  connect(this, &Manager::signal_focus_request,
+          its_v2xManagerWindow, &v2xManagerWindow::bring_to_front);
+
+  // 차량 측 제어권 중재. ROS 콜백은 AsyncSpinner 스레드에서 오므로
+  // focus_request 와 마찬가지로 반드시 시그널(큐 연결)을 거친다.
+  connect(this, &Manager::signal_engage_ready,
+          its_v2xManagerWindow, &v2xManagerWindow::set_engage_ready);
+  connect(this, &Manager::signal_authority_mode,
+          its_v2xManagerWindow, &v2xManagerWindow::set_authority_mode);
+  connect(this, &Manager::signal_session_request,
+          its_v2xManagerWindow, &v2xManagerWindow::request_session);
+  connect(its_v2xManagerWindow, &v2xManagerWindow::signal_authority_changed,
+          this, &Manager::handle_signal_authority_changed);
+
   connect(this, &Manager::signal_vehicle_emergency_stop_released,
           its_v2xManagerWindow, &v2xManagerWindow::change_emergency_stop_released);
   connect(this, &Manager::signal_vehicle_lat_approved,
@@ -58,8 +91,7 @@ Manager::Manager(const std::string& pathToYamlFile,
   connect(this, &Manager::signal_vehicle_lon_approved,
           its_v2xManagerWindow, &v2xManagerWindow::lon_approved);
 
-  nh_.param<bool>("isVehicle", isVehicle_, false);
-
+  // 역할은 생성자 맨 앞에서 이미 읽었다 (mode_status_ 가 그 값에 의존한다).
   // ROS 구독 설정
   sub_ctrl_cmd_    = nh_.subscribe<tod_msgs::ControlCmd>("/tod/control_cmd", 10, &Manager::callback_control_command_data, this);
   sub_pvd_         = nh_.subscribe<tod_msgs::ProbeVehicleData>("/tod/probe_vehicle_data", 10, &Manager::callback_probe_vehicle_data, this);
@@ -68,10 +100,42 @@ Manager::Manager(const std::string& pathToYamlFile,
   sub_modem_tx_    = nh_.subscribe<nr_v2x_msgs::ModemTxStatus>("/nr_v2x/modem_tx", 10, &Manager::callback_modem_tx, this);
   sub_com_status_  = nh_.subscribe<nr_v2x_msgs::CommUnitStatus>("/nr_v2x/comm_status", 10, &Manager::callback_com_status, this);
   sub_network_     = nh_.subscribe<tcpip_msgs::status>("/tcpip/status", 10, &Manager::callback_network_status, this);
+  // 창을 앞으로 요청 (차량측 waypoint 패널이 제어권을 넘길 때 보낸다).
+  // 오퍼레이터 국과 차량은 마스터가 서로 다르므로 이름이 겹칠 일은 없다.
+  sub_ui_focus_    = nh_.subscribe<std_msgs::String>("/tod/ui/focus_request", 5, &Manager::callback_ui_focus, this);
 
   if (isVehicle_) {
     sub_acc_status_   = nh_.subscribe<kona_driver_msgs::AccReport>("acc_report", 10, &Manager::callback_lon_status, this);
     sub_steer_status_ = nh_.subscribe<kona_driver_msgs::SteerReport>("steer_report", 10, &Manager::callback_lat_status, this);
+
+    // ── 차량 측 제어권 중재 ────────────────────────────────────────
+    // 차량 측에서만 배선한다. 판단 재료(engage 가능 여부, follower 상태)가
+    // 전부 차량 측에 있고, 오퍼레이터 국은 ROS 마스터가 달라 이 토픽들이
+    // 건너가지 않는다.
+    sub_engage_ready_   = nh_.subscribe<std_msgs::String>(
+        "/autonomous/engage_ready", 5, &Manager::callback_engage_ready, this);
+    sub_authority_mode_ = nh_.subscribe<std_msgs::String>(
+        "/autonomous/status", 5, &Manager::callback_authority_mode, this);
+    // 자율주행이 끝나거나 실패했을 때 TOD 세션을 START 로 올리는 경로.
+    sub_session_req_    = nh_.subscribe<std_msgs::String>(
+        "/tod/ui/session_request", 5, &Manager::callback_session_request, this);
+
+    pub_autonomous_enable_ = nh_.advertise<std_msgs::Bool>(
+        "/autonomous/enable", 1);
+    // 자율 → TOD 는 즉시 해제가 아니라 HANDOVER 시퀀스를 태운다
+    // (제동·정차 후 TOD 가속을 확인하고 넘긴다).
+    pub_handover_request_  = nh_.advertise<std_msgs::Bool>(
+        "/autonomous/handover_request", 1);
+
+    // 조작자 상태 수신이 살아 있는가. 패널이 인터락 판정에 쓴다 —
+    // 이게 없으면 링크가 죽었는데 EPS/ACC 가 물린 채 남아 [자율주행 실행]
+    // 이 영구히 잠긴다.
+    // 사설 네임스페이스에서 읽는다 (isVehicle 과 같은 함정을 반복하지 않는다).
+    ros::NodeHandle pnh("~");
+    pnh.param<double>("operator_link_timeout_s", operator_link_timeout_,
+                      operator_link_timeout_);
+    pub_operator_link_ = nh_.advertise<std_msgs::Bool>(
+        "/tod/operator_link_ok", 1);
   }
 
   // GUI 타이머
@@ -79,6 +143,7 @@ Manager::Manager(const std::string& pathToYamlFile,
   check_timer_10  = new QTimer(this);
   connect(check_timer_10,  &QTimer::timeout, this, &Manager::update_gui_if_different_from_its_tod_status);
   connect(check_timer_100, &QTimer::timeout, this, &Manager::update_gui_v2x_stats_info);
+  connect(check_timer_100, &QTimer::timeout, this, &Manager::publish_operator_link_status);
   connect(check_timer_10,  &QTimer::timeout, this, &Manager::update_gui_status_from_its_data);
   connect(check_timer_10,  &QTimer::timeout, this, &Manager::close_application_if_needed);
 
@@ -211,13 +276,85 @@ void Manager::callback_network_status(const tcpip_msgs::statusConstPtr& msg) {
   if (!msg) return;
   set_its_network_msg(*msg);
 }
+// ★ its_mutex 를 잡는다. 이 두 콜백은 isVehicle 버그 때문에 지금까지 한 번도
+//   돌지 않아 드러나지 않았지만, its_status_msg 는 20 Hz 발행 루프가 같은
+//   락으로 읽는다. 되살리면서 경합을 남겨두지 않는다.
 void Manager::callback_lat_status(const kona_driver_msgs::SteerReportConstPtr& msg) {
   if (!msg) return;
+  std::lock_guard<std::mutex> lk(its_mutex);
   its_status_msg.vehicle_lat_control_status = msg->eps_control_status;
 }
 void Manager::callback_lon_status(const kona_driver_msgs::AccReportConstPtr& msg) {
   if (!msg) return;
+  std::lock_guard<std::mutex> lk(its_mutex);
   its_status_msg.vehicle_lon_control_status = msg->acc_control_status;
+}
+
+// 창을 앞으로 — 여기서 위젯을 직접 만지면 안 된다 (AsyncSpinner 스레드).
+// 시그널로 Qt 스레드에 넘긴다.
+void Manager::callback_ui_focus(const std_msgs::StringConstPtr& msg) {
+  if (!msg) return;
+  emit signal_focus_request(QString::fromStdString(msg->data));
+}
+
+void Manager::callback_engage_ready(const std_msgs::StringConstPtr& msg) {
+  if (!msg) return;
+  emit signal_engage_ready(QString::fromStdString(msg->data));
+}
+
+void Manager::callback_authority_mode(const std_msgs::StringConstPtr& msg) {
+  if (!msg) return;
+  const std::string mode = msg->data;
+  emit signal_authority_mode(QString::fromStdString(mode));
+
+  // ★ 자율 → TOD 로 넘어오는 순간 세션을 START 로 올린다.
+  //   인계·완주·E-STOP·수동 전환이 전부 이 전이를 지나므로, 여기 한 곳이면
+  //   모든 경로가 덮인다. follower 에 UI 관심사를 넣지 않으려는 것이기도 하다.
+  //
+  //   전이에서만 동작해야 한다. mode_manager 는 기동 시에도 "TOD" 를 한 번
+  //   발행하는데(초기 모드), 그때까지 START 를 눌러버리면 조작자가 아직
+  //   준비되지 않은 세션이 열린다.
+  if (mode == "TOD" && last_authority_mode_ == "AUTONOMOUS") {
+    ROS_WARN("[Manager] 자율주행 → TOD 전이 — 세션 START 요청");
+    emit signal_session_request(QStringLiteral("START"));
+  }
+  last_authority_mode_ = mode;
+}
+
+void Manager::callback_session_request(const std_msgs::StringConstPtr& msg) {
+  if (!msg) return;
+  emit signal_session_request(QString::fromStdString(msg->data));
+}
+
+void Manager::publish_operator_link_status() {
+  // ★ 차량 역할에서만. 오퍼레이터 국에서는 퍼블리셔를 만들지 않았으므로
+  //   가드가 없으면 미초기화 퍼블리셔를 건드린다.
+  if (!isVehicle_ || !pub_operator_link_) return;
+
+  const double last = last_status_rx_sec_.load();
+  // 한 번도 못 받았으면 두절로 본다 (조작자가 아직 접속하지 않은 상태).
+  const bool ok = (last > 0.0) &&
+                  ((ros::Time::now().toSec() - last) < operator_link_timeout_);
+
+  std_msgs::Bool m; m.data = ok;
+  pub_operator_link_.publish(m);
+}
+
+void Manager::handle_signal_authority_changed(bool autonomous) {
+  if (autonomous) {
+    // 켜는 것은 요청일 뿐이다 — follower 의 engage 게이트(정차·방향·경로
+    // 거리·RTK)가 그대로 살아 있어 조건이 안 맞으면 차는 움직이지 않는다.
+    std_msgs::Bool m; m.data = true;
+    pub_autonomous_enable_.publish(m);
+    ROS_WARN("[Manager] 제어권 → 자율주행 (enable=true)");
+  } else {
+    // ★ enable=false 를 직접 쏘지 않는다. 그러면 제동 없이 손을 놓게 되고
+    //   뒤이은 정리 명령이 mode_manager 에서 버려진다. follower 가 제동으로
+    //   세운 뒤 스스로 넘기게 한다.
+    std_msgs::Bool m; m.data = true;
+    pub_handover_request_.publish(m);
+    ROS_WARN("[Manager] 제어권 → TOD (인계 요청 — 제동 후 넘어간다)");
+  }
 }
 
 // ===== 서비스/핸들러 =====
@@ -237,6 +374,12 @@ void Manager::make_topics_for_mode()
     its_mqtt_sub_topic        = "Operator/Manager/status_msg";
     its_client_id             = "kona_client1";
   }
+  // ★ 해석된 토픽을 남긴다. 역할이 뒤집혀도 조용히 동작해서(명령·영상은 별도
+  //   클라이언트라 멀쩡하다) 상태 교환만 죽는데, 그걸 알아채기가 어려웠다.
+  ROS_WARN("[Manager] MQTT 역할=%s  pub=%s  sub=%s  id=%s",
+           isOperator ? "Operator" : "Vehicle",
+           its_mqtt_status_msg_topic.c_str(), its_mqtt_sub_topic.c_str(),
+           its_client_id.c_str());
 }
 
 void Manager::handle_signal_on_connect_clicked(const std::string& ip_addr_broker,
@@ -305,6 +448,8 @@ void Manager::callback_await_response(const mqtt::const_message_ptr msg) {
   }
 
   set_its_status_msg(tmp);
+  // 상대측 상태를 받은 시각. 신선도 판정의 유일한 근거다 (Manager.h 참조).
+  last_status_rx_sec_.store(ros::Time::now().toSec());
 
   if (number_received_packages >= std::numeric_limits<uint64_t>::max())
     number_received_packages = 0;

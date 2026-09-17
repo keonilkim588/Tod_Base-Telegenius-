@@ -65,6 +65,12 @@ include_directories(
 add_subdirectory(src/operator)
 add_subdirectory(src/vehicle)
 
+# 파이썬 스크립트 설치 (nmea_serial_driver 대체 - fix_quality 추가 발행)
+catkin_install_python(PROGRAMS
+  scripts/nmea_fix_quality_driver.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
 # 리소스/런치 설치
 install(DIRECTORY include/${PROJECT_NAME}/
   launch

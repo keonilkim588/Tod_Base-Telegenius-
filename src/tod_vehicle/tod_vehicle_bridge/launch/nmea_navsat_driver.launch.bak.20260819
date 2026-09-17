@@ -1,0 +1,24 @@
+<launch>
+
+  <!-- A simple launch file for the nmea_serial_driver node. -->
+
+  <!-- <arg name="port" default="/dev/ttyUSB0" /> -->
+  <arg name="port" default="/dev/ttyUSB0" />
+  <arg name="baud" default="115200" />
+  <arg name="frame_id" default="gps" />
+  <arg name="use_GNSS_time" default="false" />
+  <arg name="time_ref_source" default="nmea" />
+  <arg name="useRMC" default="false" />
+
+  <!-- nmea_navsat_driver의 nmea_serial_driver를 대체: 동작은 동일하고, RTK Fixed(4)/Float(5)
+       구분을 위해 GGA fix quality를 /fix_quality (std_msgs/UInt8) 로 추가 발행함 -->
+  <node pkg="tod_vehicle_bridge" name="nmea_serial_driver_node"  type="nmea_fix_quality_driver.py" output="screen">
+    <param name="port" value="$(arg port)"/>
+    <param name="baud" value="$(arg baud)" />
+    <param name="frame_id" value="$(arg frame_id)" />
+    <param name="use_GNSS_time" value="$(arg use_GNSS_time)" />
+    <param name="time_ref_source" value="$(arg time_ref_source)" />
+    <param name="useRMC" value="$(arg useRMC)" />
+  </node>
+
+</launch>

@@ -61,6 +61,10 @@ if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_
 endif()
 
 if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
+  file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/tod_yolo_vehicle" TYPE PROGRAM FILES "/home/nvidia/tod_kona_ws/build/tod_vehicle/tod_yolo_vehicle/catkin_generated/installspace/sub_operator_forwarder.py")
+endif()
+
+if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_COMPONENT)
   file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/tod_yolo_vehicle" TYPE DIRECTORY FILES
     "/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_yolo_vehicle/config"
     "/home/nvidia/tod_kona_ws/src/tod_vehicle/tod_yolo_vehicle/launch"

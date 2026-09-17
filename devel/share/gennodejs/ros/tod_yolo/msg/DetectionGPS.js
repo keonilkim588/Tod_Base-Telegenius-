@@ -25,6 +25,7 @@ class DetectionGPS {
       this.dist = null;
       this.latitude = null;
       this.longitude = null;
+      this.heading_deg = null;
     }
     else {
       if (initObj.hasOwnProperty('class_name')) {
@@ -69,6 +70,12 @@ class DetectionGPS {
       else {
         this.longitude = 0.0;
       }
+      if (initObj.hasOwnProperty('heading_deg')) {
+        this.heading_deg = initObj.heading_deg
+      }
+      else {
+        this.heading_deg = 0.0;
+      }
     }
   }
 
@@ -88,6 +95,8 @@ class DetectionGPS {
     bufferOffset = _serializer.float64(obj.latitude, buffer, bufferOffset);
     // Serialize message field [longitude]
     bufferOffset = _serializer.float64(obj.longitude, buffer, bufferOffset);
+    // Serialize message field [heading_deg]
+    bufferOffset = _serializer.float32(obj.heading_deg, buffer, bufferOffset);
     return bufferOffset;
   }
 
@@ -109,13 +118,15 @@ class DetectionGPS {
     data.latitude = _deserializer.float64(buffer, bufferOffset);
     // Deserialize message field [longitude]
     data.longitude = _deserializer.float64(buffer, bufferOffset);
+    // Deserialize message field [heading_deg]
+    data.heading_deg = _deserializer.float32(buffer, bufferOffset);
     return data;
   }
 
   static getMessageSize(object) {
     let length = 0;
     length += _getByteLength(object.class_name);
-    return length + 36;
+    return length + 40;
   }
 
   static datatype() {
@@ -125,7 +136,7 @@ class DetectionGPS {
 
   static md5sum() {
     //Returns md5sum for a message object
-    return '6fd5d45501e98a12218cba7423db61ec';
+    return 'e3c5e109d40c769244df278e8854141a';
   }
 
   static messageDefinition() {
@@ -138,6 +149,7 @@ class DetectionGPS {
     float32 dist
     float64 latitude
     float64 longitude
+    float32 heading_deg
     
     `;
   }
@@ -195,6 +207,13 @@ class DetectionGPS {
     }
     else {
       resolved.longitude = 0.0
+    }
+
+    if (msg.heading_deg !== undefined) {
+      resolved.heading_deg = msg.heading_deg;
+    }
+    else {
+      resolved.heading_deg = 0.0
     }
 
     return resolved;

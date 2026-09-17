@@ -117,7 +117,7 @@ class DetectionsGPS {
 
   static md5sum() {
     //Returns md5sum for a message object
-    return 'e05c2a0c7b284380a48b737386d5f63f';
+    return '0ecd399a79509eab8a7cc46644d0b8ae';
   }
 
   static messageDefinition() {
@@ -154,6 +154,7 @@ class DetectionsGPS {
     float32 dist
     float64 latitude
     float64 longitude
+    float32 heading_deg
     
     `;
   }

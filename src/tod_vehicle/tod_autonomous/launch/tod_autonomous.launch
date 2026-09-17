@@ -13,14 +13,19 @@
 
   <arg name="osm_path"     default="$(find tod_autonomous)/map/lanelet2_map.osm"/>
   <arg name="map_frame"    default="map"/>
-  <arg name="map_offset_x" default="0.0"/>
-  <arg name="map_offset_y" default="0.0"/>
+  <!-- 2026-08-03 갱신: map_calibrator.py ICP + 이상치(상위20%) 제외 trim=80% 결과.
+       (2026-08-03 offset_cancellation_correction 수정으로 offset이 이제 실제로 적용됨 —
+       map_server_node/goal_manager_node에는 더 이상 offset을 주지 않고 localization_node에만 적용)
+       trim 없는 ICP: 회전 -0.896°/offset(-12.307,9.811) 대비, trim=80%가 이상치 제외 후
+       "정상 구간"(경로의 80%) 잔차 2.113m로 더 우수 (전체 평균은 이상치 때문에 4.8m대로 비슷) -->
+  <arg name="map_offset_x" default="-11.344"/>
+  <arg name="map_offset_y" default="9.612"/>
   <arg name="use_rviz"     default="true"/>
   <arg name="use_panel"    default="true"/>
   <!-- vehicle.launch 없이 단독 실행할 때 true로 설정 -->
   <arg name="standalone"      default="false"/>
-  <!-- 맵 회전 보정 (CCW 양수, map_calibrator.py 로 계산) -->
-  <arg name="map_rotation_deg" default="0.0"/>
+  <!-- 맵 회전 보정 (CCW 양수, map_calibrator.py 로 계산, ICP+trim=80% 결과) -->
+  <arg name="map_rotation_deg" default="-1.450"/>
 
   <!-- ══ 단독 실행 전용: GPS·CAN 드라이버 ═══════════════════════════════
        vehicle.launch 에서 통합 실행할 경우 이 블록은 건너뜀
@@ -71,23 +76,24 @@
     <param name="fix_topic"        value="$(arg fix_topic)"/>
     <param name="heading_topic"    value="$(arg heading_topic)"/>
     <param name="map_rotation_deg" value="$(arg map_rotation_deg)"/>
+    <param name="map_offset_x"     value="$(arg map_offset_x)"/>
+    <param name="map_offset_y"     value="$(arg map_offset_y)"/>
   </node>
 
-  <!-- Map Server: lanelet2 OSM → lane path (latched) + 시각화 -->
+  <!-- Map Server: lanelet2 OSM → lane path (latched) + 시각화
+       주의: map_offset_x/y를 여기에 주지 않음(의도적) — 맵은 항상 원본 local_x/y 그대로 유지되는
+       "기준(target)"이어야 하고, GPS 쪽(localization_node)만 회전+offset으로 이 기준에 맞춰 들어와야
+       offset이 상쇄되지 않고 실제로 의미를 가짐. 2026-08-03 참고: offset_cancellation_correction 문서 -->
   <node pkg="tod_autonomous" type="map_server_node.py" name="map_server_node" output="screen">
     <param name="osm_path"     value="$(arg osm_path)"/>
     <param name="sample_ds"    value="0.5"/>
     <param name="map_frame"    value="$(arg map_frame)"/>
-    <param name="map_offset_x" value="$(arg map_offset_x)"/>
-    <param name="map_offset_y" value="$(arg map_offset_y)"/>
   </node>
 
-  <!-- Goal Manager: RViz 2D Nav Goal → 경로 계획 → planned_path -->
+  <!-- Goal Manager: RViz 2D Nav Goal → 경로 계획 → planned_path (맵 offset 미적용 이유는 위와 동일) -->
   <node pkg="tod_autonomous" type="goal_manager_node.py" name="goal_manager_node" output="screen">
     <param name="osm_path"       value="$(arg osm_path)"/>
     <param name="map_frame"      value="$(arg map_frame)"/>
-    <param name="map_offset_x"   value="$(arg map_offset_x)"/>
-    <param name="map_offset_y"   value="$(arg map_offset_y)"/>
     <param name="goal_tolerance" value="2.0"/>
   </node>
 

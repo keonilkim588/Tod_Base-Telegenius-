@@ -1,0 +1,27 @@
+created: '2026-09-10T18:04:13'
+raw_source: raw/KIAPI_01_01_20260910_180103_raw.csv
+record_min_ds: 0.2
+record_duration_s: null
+rebuilt: true
+fix_quality_stats:
+  4: 514
+sample_ds: 0.5
+postprocess_mode: straight
+smooth_window: null
+v_target_mps: 1.5
+a_dec_mps2: 1.5
+raw_points: 513
+low_quality_points: 0
+trim_stationary_s: 2.0
+trim_speed_mps: 0.1
+trim_backtrack_span_m: 5.0
+trimmed_head: 1
+trimmed_tail: 0
+warnings: []
+name: KIAPI_01_01
+proj_string: +proj=tmerc +lat_0=35.6470383 +lon_0=128.4020537 +k=1 +x_0=0 +y_0=0 +datum=WGS84
+  +units=m +no_defs
+is_loop: false
+n_points: 258
+length_m: 128.341
+mean_ds_m: 0.4994

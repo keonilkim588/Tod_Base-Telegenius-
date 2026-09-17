@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""nmea_fix_quality_driver — nmea_serial_driver를 대체하는 드롭인 노드.
+
+RosNMEADriver(원본 nmea_navsat_driver)를 그대로 상속해서 기존 발행 동작
+(/fix, /vel, /heading, /time_reference)은 완전히 동일하게 유지하면서,
+GGA 에서 두 가지를 추가로 발행한다.
+
+1. /fix_quality (std_msgs/UInt8)
+   GGA fix quality(0=invalid,1=GPS,2=DGPS,4=RTK Fixed,5=RTK Float,6=추정,9=WAAS).
+   표준 nmea_navsat_driver 는 이 값을 NavSatStatus.GBAS_FIX(=2) 로 뭉뚱그려서
+   Fixed/Float 구분이 안 되는 문제를 보완하기 위한 것.
+
+2. /fix_diag (std_msgs/Float32MultiArray)  [quality, sats, hdop, age_s, base_id]
+   품질이 떨어졌을 때 **원인을 구분**하기 위한 진단값. 한 메시지에 묶어서
+   내보내므로 rosbag 으로 받아도 다섯 값의 시각 정렬이 보장된다 — 따로 발행하면
+   상관분석 때 재동기가 필요해진다.
+
+     age_s > 2 s          → 보정(RTCM) 링크 단절
+     hdop  > 0.8          → 차폐·위성 기하 악화
+     base_id 전환          → VRS 재발급·기준국 스위칭
+     전부 정상인데 열화     → 멀티패스/사이클슬립 또는 RF 체인 문제
+
+   판별 기준의 근거는 tod_autonomous/docs/rtk_survey_2026-08-10.md.
+   ★ age(GGA 14번째 필드)와 base_id(15번째)는 libnmea_navsat_driver 의 파서가 뽑지
+   않으므로(parser.py parse_maps["GGA"]) 원문에서 직접 꺼낸다.
+   값이 없을 때(보정 미적용/신호상실)는 둘 다 -1.0 으로 내보낸다.
+"""
+import serial
+import rospy
+from std_msgs.msg import UInt8, Float32MultiArray, MultiArrayDimension
+from libnmea_navsat_driver.driver import RosNMEADriver
+from libnmea_navsat_driver.parser import parse_nmea_sentence
+
+DIAG_LABEL = 'quality,sats,hdop,age_s,base_id'
+
+
+def gga_age_baseid(nmea_string):
+    """GGA 원문에서 (보정 age[s], 기준국 ID) 를 꺼낸다. 없거나 비면 -1.0.
+
+    필드 배치: $xxGGA,utc,lat,N,lon,E,quality,sats,hdop,alt,M,geoid,M,age,baseid*cs
+                 0    1   2  3  4  5    6     7    8    9 10   11  12  13    14
+    """
+    f = nmea_string.split('*')[0].split(',')
+    age = base = -1.0
+    if len(f) >= 14:
+        try:
+            age = float(f[13])
+        except ValueError:      # 보정 미적용이면 이 필드가 비어 있다
+            pass
+    if len(f) >= 15:
+        try:
+            base = float(f[14])
+        except ValueError:
+            pass
+    return age, base
+
+
+class FixQualityNMEADriver(RosNMEADriver):
+    def __init__(self):
+        super().__init__()
+        self.fix_quality_pub = rospy.Publisher('fix_quality', UInt8, queue_size=1)
+        self.fix_diag_pub = rospy.Publisher('fix_diag', Float32MultiArray,
+                                            queue_size=1)
+
+    def add_sentence(self, nmea_string, frame_id, timestamp=None):
+        result = super().add_sentence(nmea_string, frame_id, timestamp=timestamp)
+        try:
+            parsed = parse_nmea_sentence(nmea_string)
+        except ValueError:
+            parsed = None
+        if parsed and 'GGA' in parsed:
+            gga = parsed['GGA']
+            self.fix_quality_pub.publish(UInt8(data=gga['fix_type']))
+
+            age, base_id = gga_age_baseid(nmea_string)
+            msg = Float32MultiArray()
+            msg.layout.dim = [MultiArrayDimension(label=DIAG_LABEL, size=5,
+                                                  stride=5)]
+            msg.data = [float(gga['fix_type']),
+                        float(gga['num_satellites']),
+                        float(gga['hdop']),
+                        age,
+                        base_id]
+            self.fix_diag_pub.publish(msg)
+        return result
+
+
+def main():
+    rospy.init_node('nmea_serial_driver')
+
+    port = rospy.get_param('~port', '/dev/ttyUSB0')
+    baud = rospy.get_param('~baud', 4800)
+    frame_id = RosNMEADriver.get_frame_id()
+
+    try:
+        GPS = serial.Serial(port=port, baudrate=baud, timeout=2)
+        try:
+            driver = FixQualityNMEADriver()
+            while not rospy.is_shutdown():
+                data = GPS.readline().strip()
+                try:
+                    nmea_str = data.decode('ascii')
+                    driver.add_sentence(nmea_str, frame_id)
+                except UnicodeError as e:
+                    rospy.logwarn(f"디코딩 실패, 스킵: {data}")
+                except ValueError as e:
+                    rospy.logwarn(f"NMEA 파싱 실패: {e}")
+        except (rospy.ROSInterruptException, serial.serialutil.SerialException):
+            GPS.close()
+    except serial.SerialException as ex:
+        rospy.logfatal(f"시리얼 포트 열기 실패: {ex}")
+
+
+if __name__ == '__main__':
+    main()

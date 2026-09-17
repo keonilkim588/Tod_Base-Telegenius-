@@ -16,6 +16,7 @@ tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.di
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/devel/include/tod_msgs/TurnSignal.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include/tod_helper/vehicle/Model.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include/tod_helper/vehicle/speed_governor.hpp
+tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/include/tod_msgs/VehicleEnums.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/src/vehicle/kona_control_probe.cpp
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/src/vehicle/kona_control_probe.hpp
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/geometry_msgs/Point.h
@@ -96,6 +97,7 @@ tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.di
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/sensor_msgs/NavSatFix.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/sensor_msgs/NavSatStatus.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/std_msgs/Header.h
+tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/std_msgs/String.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/tf/LinearMath/Matrix3x3.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/tf/LinearMath/MinMax.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe.cpp.o: /opt/ros/noetic/include/tf/LinearMath/Quaternion.h
@@ -142,6 +144,7 @@ tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.di
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/devel/include/tod_msgs/TurnSignal.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include/tod_helper/vehicle/Model.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_helper/include/tod_helper/vehicle/speed_governor.hpp
+tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/include/tod_msgs/VehicleEnums.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/src/vehicle/kona_control_probe.hpp
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /home/nvidia/tod_kona_ws/src/tod_vehicle/tod_vehicle_bridge/src/vehicle/kona_control_probe_node.cpp
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/geometry_msgs/Point.h
@@ -222,6 +225,7 @@ tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.di
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/sensor_msgs/NavSatFix.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/sensor_msgs/NavSatStatus.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/std_msgs/Header.h
+tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/std_msgs/String.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/tf/LinearMath/Matrix3x3.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/tf/LinearMath/MinMax.h
 tod_vehicle/tod_vehicle_bridge/src/vehicle/CMakeFiles/kona_control_probe_node.dir/kona_control_probe_node.cpp.o: /opt/ros/noetic/include/tf/LinearMath/Quaternion.h

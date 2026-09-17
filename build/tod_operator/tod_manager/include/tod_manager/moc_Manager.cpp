@@ -21,8 +21,8 @@ QT_BEGIN_MOC_NAMESPACE
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_DEPRECATED
 struct qt_meta_stringdata_Manager_t {
-    QByteArrayData data[29];
-    char stringdata0[545];
+    QByteArrayData data[35];
+    char stringdata0[643];
 };
 #define QT_MOC_LITERAL(idx, ofs, len) \
     Q_STATIC_BYTE_ARRAY_DATA_HEADER_INITIALIZER_WITH_OFFSET(len, \
@@ -59,7 +59,13 @@ QT_MOC_LITERAL(24, 479, 11), // "std::string"
 QT_MOC_LITERAL(25, 491, 16), // "signal_socket_id"
 QT_MOC_LITERAL(26, 508, 8), // "uint32_t"
 QT_MOC_LITERAL(27, 517, 9), // "socket_id"
-QT_MOC_LITERAL(28, 527, 17) // "signal_Disconnect"
+QT_MOC_LITERAL(28, 527, 17), // "signal_Disconnect"
+QT_MOC_LITERAL(29, 545, 20), // "signal_focus_request"
+QT_MOC_LITERAL(30, 566, 6), // "reason"
+QT_MOC_LITERAL(31, 573, 19), // "signal_engage_ready"
+QT_MOC_LITERAL(32, 593, 21), // "signal_authority_mode"
+QT_MOC_LITERAL(33, 615, 4), // "mode"
+QT_MOC_LITERAL(34, 620, 22) // "signal_session_request"
 
     },
     "Manager\0signal_psid_register_result\0"
@@ -75,7 +81,10 @@ QT_MOC_LITERAL(28, 527, 17) // "signal_Disconnect"
     "nr_v2x_msgs::CommUnitStatus\0"
     "signal_network_status\0tcpip_msgs::status\0"
     "std::string\0signal_socket_id\0uint32_t\0"
-    "socket_id\0signal_Disconnect"
+    "socket_id\0signal_Disconnect\0"
+    "signal_focus_request\0reason\0"
+    "signal_engage_ready\0signal_authority_mode\0"
+    "mode\0signal_session_request"
 };
 #undef QT_MOC_LITERAL
 
@@ -85,26 +94,30 @@ static const uint qt_meta_data_Manager[] = {
        8,       // revision
        0,       // classname
        0,    0, // classinfo
-      12,   14, // methods
+      16,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
        0,       // flags
-      12,       // signalCount
+      16,       // signalCount
 
  // signals: name, argc, parameters, tag, flags
-       1,    2,   74,    2, 0x06 /* Public */,
-       5,    1,   79,    2, 0x06 /* Public */,
-       8,    1,   82,    2, 0x06 /* Public */,
-      10,    1,   85,    2, 0x06 /* Public */,
-      11,    1,   88,    2, 0x06 /* Public */,
-      13,    1,   91,    2, 0x06 /* Public */,
-      15,    1,   94,    2, 0x06 /* Public */,
-      17,    2,   97,    2, 0x06 /* Public */,
-      20,    1,  102,    2, 0x06 /* Public */,
-      22,    3,  105,    2, 0x06 /* Public */,
-      25,    2,  112,    2, 0x06 /* Public */,
-      28,    0,  117,    2, 0x06 /* Public */,
+       1,    2,   94,    2, 0x06 /* Public */,
+       5,    1,   99,    2, 0x06 /* Public */,
+       8,    1,  102,    2, 0x06 /* Public */,
+      10,    1,  105,    2, 0x06 /* Public */,
+      11,    1,  108,    2, 0x06 /* Public */,
+      13,    1,  111,    2, 0x06 /* Public */,
+      15,    1,  114,    2, 0x06 /* Public */,
+      17,    2,  117,    2, 0x06 /* Public */,
+      20,    1,  122,    2, 0x06 /* Public */,
+      22,    3,  125,    2, 0x06 /* Public */,
+      25,    2,  132,    2, 0x06 /* Public */,
+      28,    0,  137,    2, 0x06 /* Public */,
+      29,    1,  138,    2, 0x06 /* Public */,
+      31,    1,  141,    2, 0x06 /* Public */,
+      32,    1,  144,    2, 0x06 /* Public */,
+      34,    1,  147,    2, 0x06 /* Public */,
 
  // signals: parameters
     QMetaType::Void, QMetaType::Bool, QMetaType::Int,    3,    4,
@@ -119,6 +132,10 @@ static const uint qt_meta_data_Manager[] = {
     QMetaType::Void, 0x80000000 | 23, 0x80000000 | 24, QMetaType::Bool,    2,    2,    2,
     QMetaType::Void, QMetaType::Bool, 0x80000000 | 26,    3,   27,
     QMetaType::Void,
+    QMetaType::Void, QMetaType::QString,   30,
+    QMetaType::Void, QMetaType::QString,   30,
+    QMetaType::Void, QMetaType::QString,   33,
+    QMetaType::Void, QMetaType::QString,    4,
 
        0        // eod
 };
@@ -141,6 +158,10 @@ void Manager::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, voi
         case 9: _t->signal_network_status((*reinterpret_cast< tcpip_msgs::status(*)>(_a[1])),(*reinterpret_cast< std::string(*)>(_a[2])),(*reinterpret_cast< bool(*)>(_a[3]))); break;
         case 10: _t->signal_socket_id((*reinterpret_cast< bool(*)>(_a[1])),(*reinterpret_cast< uint32_t(*)>(_a[2]))); break;
         case 11: _t->signal_Disconnect(); break;
+        case 12: _t->signal_focus_request((*reinterpret_cast< QString(*)>(_a[1]))); break;
+        case 13: _t->signal_engage_ready((*reinterpret_cast< QString(*)>(_a[1]))); break;
+        case 14: _t->signal_authority_mode((*reinterpret_cast< QString(*)>(_a[1]))); break;
+        case 15: _t->signal_session_request((*reinterpret_cast< QString(*)>(_a[1]))); break;
         default: ;
         }
     } else if (_c == QMetaObject::IndexOfMethod) {
@@ -229,6 +250,34 @@ void Manager::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, voi
                 return;
             }
         }
+        {
+            using _t = void (Manager::*)(QString );
+            if (*reinterpret_cast<_t *>(_a[1]) == static_cast<_t>(&Manager::signal_focus_request)) {
+                *result = 12;
+                return;
+            }
+        }
+        {
+            using _t = void (Manager::*)(QString );
+            if (*reinterpret_cast<_t *>(_a[1]) == static_cast<_t>(&Manager::signal_engage_ready)) {
+                *result = 13;
+                return;
+            }
+        }
+        {
+            using _t = void (Manager::*)(QString );
+            if (*reinterpret_cast<_t *>(_a[1]) == static_cast<_t>(&Manager::signal_authority_mode)) {
+                *result = 14;
+                return;
+            }
+        }
+        {
+            using _t = void (Manager::*)(QString );
+            if (*reinterpret_cast<_t *>(_a[1]) == static_cast<_t>(&Manager::signal_session_request)) {
+                *result = 15;
+                return;
+            }
+        }
     }
 }
 
@@ -261,13 +310,13 @@ int Manager::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 12)
+        if (_id < 16)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 12;
+        _id -= 16;
     } else if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 12)
+        if (_id < 16)
             *reinterpret_cast<int*>(_a[0]) = -1;
-        _id -= 12;
+        _id -= 16;
     }
     return _id;
 }
@@ -353,6 +402,34 @@ void Manager::signal_socket_id(bool _t1, uint32_t _t2)
 void Manager::signal_Disconnect()
 {
     QMetaObject::activate(this, &staticMetaObject, 11, nullptr);
+}
+
+// SIGNAL 12
+void Manager::signal_focus_request(QString _t1)
+{
+    void *_a[] = { nullptr, const_cast<void*>(reinterpret_cast<const void*>(&_t1)) };
+    QMetaObject::activate(this, &staticMetaObject, 12, _a);
+}
+
+// SIGNAL 13
+void Manager::signal_engage_ready(QString _t1)
+{
+    void *_a[] = { nullptr, const_cast<void*>(reinterpret_cast<const void*>(&_t1)) };
+    QMetaObject::activate(this, &staticMetaObject, 13, _a);
+}
+
+// SIGNAL 14
+void Manager::signal_authority_mode(QString _t1)
+{
+    void *_a[] = { nullptr, const_cast<void*>(reinterpret_cast<const void*>(&_t1)) };
+    QMetaObject::activate(this, &staticMetaObject, 14, _a);
+}
+
+// SIGNAL 15
+void Manager::signal_session_request(QString _t1)
+{
+    void *_a[] = { nullptr, const_cast<void*>(reinterpret_cast<const void*>(&_t1)) };
+    QMetaObject::activate(this, &staticMetaObject, 15, _a);
 }
 QT_WARNING_POP
 QT_END_MOC_NAMESPACE

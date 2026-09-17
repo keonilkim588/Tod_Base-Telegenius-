@@ -13,6 +13,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 
+#include <QWindow>
 #include <QtWebEngineWidgets/QWebEngineView>
 #include <QUrl>
 #include <QDateTime>
@@ -98,6 +99,7 @@ v2xManagerWindow::v2xManagerWindow(const std::string& pathToYamlFile,
   init_gui_status();
   register_control_mode_buttons();
   register_video_mode_buttons();
+  register_authority_buttons();
 
   // YAML 로드
   const auto configNodes = v2xHeaderDeserializer::vectorLoad(_pathToYamlFile, searchedKey);
@@ -316,6 +318,96 @@ void v2xManagerWindow::register_control_mode_buttons() {
 void v2xManagerWindow::register_video_mode_buttons() {
   video_mode_buttons.addWidget(ui->PushButton_VideoMode_Single);
   video_mode_buttons.addWidget(ui->PushButton_VideoMode_Multiple);
+}
+
+// ---------- 차량 측 제어권 중재 ----------
+// .ui 파일을 수정하지 않고 Direct/Indirect 버튼이 들어 있는 레이아웃에
+// 두 개를 덧붙인다. 스타일은 옆 버튼에서 그대로 가져와 이질감을 없앤다.
+void v2xManagerWindow::register_authority_buttons() {
+  QWidget* host = ui->PushButton_DirectControl->parentWidget();
+  if (!host || !host->layout()) {
+    ROS_WARN("[v2xManagerWindow] 제어권 버튼을 넣을 레이아웃을 찾지 못했다");
+    return;
+  }
+  const QString style = ui->PushButton_DirectControl->styleSheet();
+
+  btn_authority_auto_ = new QPushButton(QStringLiteral("자율주행"), host);
+  // 여기는 모드 선택 라벨이다 (자율주행 / TOD). 누르는 즉시 넘어가지는 않고
+  // 차량 패널의 [ToD 요청]과 같은 인계 시퀀스를 탄다 — 툴팁에 명시한다.
+  btn_authority_tod_  = new QPushButton(QStringLiteral("TOD"), host);
+  for (QPushButton* b : {btn_authority_auto_, btn_authority_tod_}) {
+    b->setStyleSheet(style);
+    b->setMinimumHeight(ui->PushButton_DirectControl->minimumHeight());
+    host->layout()->addWidget(b);
+  }
+  authority_buttons.addWidget(btn_authority_auto_);
+  authority_buttons.addWidget(btn_authority_tod_);
+
+  // ★ 수동 연결이다. setupUi 의 connectSlotsByName 은 이 버튼들이 생기기
+  //   전에 이미 돌았으므로 on_<objectName>_clicked 규칙이 통하지 않는다.
+  connect(btn_authority_auto_, &QPushButton::clicked, this, [this]() {
+    emit signal_authority_changed(true);
+  });
+  connect(btn_authority_tod_, &QPushButton::clicked, this, [this]() {
+    emit signal_authority_changed(false);
+  });
+
+  refresh_authority_buttons();
+}
+
+// 버튼 활성 여부의 판단 주체는 follower 다 (engage_ready). 여기서 조건을
+// 다시 구현하면 follower 와 어긋나 "버튼은 눌리는데 아무 일도 안 일어나는"
+// 상태가 된다 — 차량 측 패널에서 실제로 겪은 문제다.
+void v2xManagerWindow::refresh_authority_buttons() {
+  if (!btn_authority_auto_ || !btn_authority_tod_) return;
+
+  const bool is_auto = (authority_mode_ == QStringLiteral("AUTONOMOUS"));
+  const bool ready   = engage_ready_.isEmpty();
+
+  btn_authority_auto_->setEnabled(!is_auto && ready);
+  btn_authority_tod_->setEnabled(is_auto);
+
+  btn_authority_auto_->setToolTip(
+      ready ? QStringLiteral("자율주행으로 제어권을 넘깁니다")
+            : QStringLiteral("지금은 불가: %1").arg(engage_ready_));
+  btn_authority_tod_->setToolTip(QStringLiteral(
+      "제동으로 세운 뒤 TOD 로 제어권을 넘깁니다.\n"
+      "정차 후 조작자의 가속 명령이 오면 넘어갑니다."));
+
+  if (!authority_mode_.isEmpty()) {
+    authority_buttons.switchFocusTo(
+        is_auto ? btn_authority_auto_ : btn_authority_tod_, backgroundGreen);
+  }
+}
+
+void v2xManagerWindow::set_engage_ready(QString reason) {
+  engage_ready_ = reason.trimmed();
+  refresh_authority_buttons();
+}
+
+void v2xManagerWindow::set_authority_mode(QString mode) {
+  authority_mode_ = mode.trimmed();
+  refresh_authority_buttons();
+}
+
+// 자율주행이 끝나거나 실패했을 때 TOD 세션을 START 로 올리는 경로.
+// 기존 버튼 슬롯을 그대로 부른다 — 버튼 문구(Start/Stop)와 내부 상태가
+// 어긋나지 않게 하려면 상태 전이를 한 곳에 모아야 한다.
+void v2xManagerWindow::request_session(QString action) {
+  const QString a = action.trimmed().toUpper();
+  if (!ui->StartAndStopBtn->isEnabled()) {
+    ROS_WARN("[v2xManagerWindow] 세션 요청 '%s' 무시 — 아직 연결되지 않았다",
+             a.toStdString().c_str());
+    return;
+  }
+  const bool started = (ui->StartAndStopBtn->text() != QStringLiteral("Start"));
+  if (a == QStringLiteral("START") && !started) {
+    ROS_WARN("[v2xManagerWindow] 세션 START (자율주행 스택 요청)");
+    on_StartAndStopBtn_clicked();
+  } else if (a == QStringLiteral("STOP") && started) {
+    ROS_WARN("[v2xManagerWindow] 세션 STOP (자율주행 스택 요청)");
+    on_StartAndStopBtn_clicked();
+  }
 }
 
 // ---------- 콤보/리스트 ----------
@@ -684,6 +776,64 @@ void v2xManagerWindow::bind_slider_and_lineEdit(QSlider *slider, QLineEdit *line
 // ---------- 종료 ----------
 void v2xManagerWindow::quitAll() { QApplication::quit(); }
 
+// ---------- 창 앞으로 ----------
+// 차량측 waypoint 패널이 [TOD 복귀] 로 제어권을 넘긴 직후 호출된다.
+// 제어권은 넘어갔는데 조작 화면이 패널 뒤에 가려져 있으면 안전요원이 그걸
+// 찾느라 시간을 버린다 — 넘긴 즉시 조작 가능한 화면을 띄운다.
+//
+// ★ 요청해도 안 올라올 수 있다. GNOME 계열 데스크톱은 포커스 탈취 방지 때문에
+//   다른 앱이 보낸 활성화 요청을 거절하고 작업표시줄만 깜빡이게 만든다. 거절
+//   여부는 비동기라 즉시 알 수 없어서, 잠시 뒤에 확인하고 단계적으로 물러선다.
+//
+//   1단계  showNormal + raise + activateWindow + requestActivate (표준 경로)
+//   2단계  거절됐고 force_on_top 이 켜져 있으면 항상-위 힌트를 짧게 켰다 끈다
+//   3단계  그래도 안 되면 alert() — 작업표시줄 깜빡임으로라도 알린다
+//
+//   2단계를 기본값으로 두지 않는 이유: 윈도우 플래그를 바꾸면 네이티브 윈도우가
+//   재생성되는데, 이 창에는 QWebEngineView(지도)가 들어 있어 재초기화 부작용이
+//   있을 수 있다. 실기에서 1단계로 부족하다고 확인되면 파라미터로 켠다.
+//     rosparam set /tod_manager_node/focus_force_on_top true
+void v2xManagerWindow::bring_to_front(const QString& reason) {
+  ROS_INFO_STREAM("[tod_manager] 창 앞으로 요청 수신 — " << reason.toStdString());
+
+  setWindowState((windowState() & ~Qt::WindowMinimized) | Qt::WindowActive);
+  showNormal();
+  raise();
+  activateWindow();
+  if (QWindow* wh = windowHandle())
+    wh->requestActivate();
+
+  // 창 관리자가 받아들였는지 확인한 뒤에 물러선다 (즉시 검사하면 항상 false).
+  QTimer::singleShot(250, this, [this]() {
+    if (isActiveWindow()) {
+      ROS_INFO("[tod_manager] 창이 앞으로 올라왔다");
+      return;
+    }
+    bool force = false;
+    ros::NodeHandle pnh("~");
+    pnh.param<bool>("focus_force_on_top", force, false);
+    if (!force) {
+      ROS_WARN("[tod_manager] 창 관리자가 활성화 요청을 거절했다 "
+               "(포커스 탈취 방지). 작업표시줄 알림으로 대체한다. "
+               "강제로 올리려면: rosparam set "
+               "/tod_manager_node/focus_force_on_top true");
+      QApplication::alert(this, 3000);
+      return;
+    }
+    ROS_WARN("[tod_manager] 활성화 거절 — 항상-위 힌트로 강제 (창 재생성됨)");
+    const Qt::WindowFlags saved = windowFlags();
+    setWindowFlags(saved | Qt::WindowStaysOnTopHint);
+    show();
+    raise();
+    activateWindow();
+    // 힌트를 남겨두면 다른 창을 영영 가린다. 곧바로 되돌린다.
+    QTimer::singleShot(500, this, [this, saved]() {
+      setWindowFlags(saved);
+      show();
+    });
+  });
+}
+
 // ---------- 상태 라벨 ----------
 void v2xManagerWindow::change_emergency_stop_released(uint8_t released) {
   gui_status.vehicle_emergency_stop_released = released;
@@ -766,7 +916,7 @@ void v2xManagerWindow::get_probe_vehicle_data(const tod_msgs::ProbeVehicleData& 
   else if (p.vehicle_mode_status == 1) ui->label_RemoteStatus_Value->setText("Auto");
   else if (p.vehicle_mode_status == 2) ui->label_RemoteStatus_Value->setText("Remote");
 
-  if (map_bridge_) {
+  if (map_bridge_ && std::isfinite(p.longitude) && std::isfinite(p.latitude)) {
     emit map_bridge_->setCarPosition(p.longitude, p.latitude, p.heading, QString::fromStdString(p.vehicle_id));
   }
 

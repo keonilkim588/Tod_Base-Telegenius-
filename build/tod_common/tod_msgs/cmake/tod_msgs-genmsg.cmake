@@ -19,7 +19,7 @@ add_custom_target(tod_msgs_generate_messages ALL)
 
 get_filename_component(_filename "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg" NAME_WE)
 add_custom_target(_tod_msgs_generate_messages_check_deps_${_filename}
-  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "tod_msgs" "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg" "std_msgs/Header:tod_msgs/TurnSignal:tod_msgs/RawControlCommand:tod_msgs/Shift"
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "tod_msgs" "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg" "tod_msgs/TurnSignal:std_msgs/Header:tod_msgs/Shift:tod_msgs/RawControlCommand"
 )
 
 get_filename_component(_filename "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Status.msg" NAME_WE)
@@ -71,7 +71,7 @@ add_custom_target(_tod_msgs_generate_messages_check_deps_${_filename}
 _generate_msg_cpp(tod_msgs
   "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg"
+  "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg"
   ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/tod_msgs
 )
 _generate_msg_cpp(tod_msgs
@@ -168,7 +168,7 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS tod_msgs_generate_messages_cpp)
 _generate_msg_eus(tod_msgs
   "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg"
+  "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg"
   ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/tod_msgs
 )
 _generate_msg_eus(tod_msgs
@@ -265,7 +265,7 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS tod_msgs_generate_messages_eus)
 _generate_msg_lisp(tod_msgs
   "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg"
+  "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg"
   ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/tod_msgs
 )
 _generate_msg_lisp(tod_msgs
@@ -362,7 +362,7 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS tod_msgs_generate_messages_lisp)
 _generate_msg_nodejs(tod_msgs
   "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg"
+  "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg"
   ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/tod_msgs
 )
 _generate_msg_nodejs(tod_msgs
@@ -459,7 +459,7 @@ list(APPEND ${PROJECT_NAME}_EXPORTED_TARGETS tod_msgs_generate_messages_nodejs)
 _generate_msg_py(tod_msgs
   "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/ControlCmd.msg"
   "${MSG_I_FLAGS}"
-  "/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg"
+  "/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/TurnSignal.msg;/opt/ros/noetic/share/std_msgs/cmake/../msg/Header.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/Shift.msg;/home/nvidia/tod_kona_ws/src/tod_common/tod_msgs/msg/RawControlCommand.msg"
   ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/tod_msgs
 )
 _generate_msg_py(tod_msgs

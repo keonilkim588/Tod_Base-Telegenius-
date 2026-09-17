@@ -45,6 +45,8 @@ KonaControlProbeNode::KonaControlProbeNode(ros::NodeHandle& nh, ros::NodeHandle&
   governor_.setParams(gov_param_);
 
   eps_speed_    = pnh_.param("eps_speed", +1.0);
+  gear_lock_speed_   = pnh_.param("gear_lock_speed_mps", 0.3);
+  gear_lock_confirm_ = pnh_.param("gear_lock_confirm_ticks", 5);
 
 
   // -------- publishers --------
@@ -54,6 +56,9 @@ KonaControlProbeNode::KonaControlProbeNode(ros::NodeHandle& nh, ros::NodeHandle&
 
   // -------- subscribers --------
   sub_cmd_   = nh_.subscribe(topic_cmd_, 1, &KonaControlProbeNode::onControlCmd, this);
+  // 제어권 표시용. mode_manager 가 latched 로 발행한다.
+  sub_authority_ = nh_.subscribe("/autonomous/status", 1,
+                                 &KonaControlProbeNode::onAuthorityMode, this);
 
   sub_steer_ = nh_.subscribe(topic_steer_, 1, &KonaControlProbeNode::onSteer, this);
   sub_acc_   = nh_.subscribe(topic_acc_,   1, &KonaControlProbeNode::onAcc, this);
@@ -91,6 +96,12 @@ void KonaControlProbeNode::onControlCmd(const tod_msgs::ControlCmd::ConstPtr& m)
   control_.target_acceleration = clampAccelFloor2(static_cast<float>(m->acceleration));
 }
 
+void KonaControlProbeNode::onAuthorityMode(const std_msgs::String::ConstPtr& m) {
+  if (!m) return;
+  std::lock_guard<std::mutex> lk(mtx_);
+  cache_.autonomous_authority = (m->data == "AUTONOMOUS");
+}
+
 void KonaControlProbeNode::onSteer(const kona_driver_msgs::SteerReport::ConstPtr& m) {
   if (!m) return;
   std::lock_guard<std::mutex> lk(mtx_);
@@ -122,7 +133,8 @@ void KonaControlProbeNode::onWheel(const kona_driver_msgs::WheelSpeedReport::Con
 void KonaControlProbeNode::onGear(const kona_driver_msgs::GearReport::ConstPtr& m) { 
   if (!m) return; 
   std::lock_guard<std::mutex> lk(mtx_); 
-  cache_.gear = *m; 
+  cache_.gear = *m;
+  cache_.gear_seen = true;
 }
 
 void KonaControlProbeNode::onFix(const sensor_msgs::NavSatFix::ConstPtr& m) {
@@ -178,6 +190,45 @@ void KonaControlProbeNode::onTimer(const ros::TimerEvent&) {
   const double a_in    = static_cast<double>(ctrl.target_acceleration);
   const double a_safe  = governor_.apply(a_in, v_meas);
   ctrl.target_acceleration = static_cast<float>(a_safe);
+
+  // ── 주행 중 변속 금지 ───────────────────────────────────────────
+  // ★ 기준은 "차량이 실제로 물고 있는 기어"(gear_report.gear_current) 다.
+  //   처음에는 정차 중 마지막으로 통과시킨 명령을 기억해 비교했는데, TOD 가
+  //   기본 기어 P 를 **계속** 보내는 경우를 못 막았다 — 기동 시 정차 상태에서
+  //   기억한 값도 P 라 "변화 없음" 으로 통과했다. 실측: 26 km/h 주행 중
+  //   final 기어 명령이 457건 전부 0(P) 인데 거부 로그 0건.
+  //   실제 기어와 비교하면 명령 P vs 실제 D 는 명백한 변속 요청이라 걸린다.
+  //
+  //   왜 probe 인가 — CAN 직전은 자율·TOD·레거시가 모두 합류하는 유일한
+  //   관문이다. 소스마다 막으면 새 소스가 생길 때 또 뚫린다.
+  //   TOD 의 기본 기어가 P 인 것(command_creator::initControlMsg)이 근본
+  //   원인이지만 그쪽은 오퍼레이터 패키지라 함께 배포해야 한다.
+  //
+  //   연속 확인을 쓰는 이유는 헤더 주석 참조 (vehicle_speed 는 uint8 km/h 라
+  //   최소 눈금이 0.278 m/s — 한 샘플로 판단하면 정차 중 노이즈에 걸려
+  //   SHIFTING(P→D)이 거부되고 자율주행이 시작조차 못 한다).
+  if (v_meas > gear_lock_speed_) ++moving_streak_;
+  else                            moving_streak_ = 0;
+
+  if (moving_streak_ >= gear_lock_confirm_ && c.gear_seen) {
+    const int cur = static_cast<int>(c.gear.gear_current);
+    if (ctrl.target_gear != cur) {
+      if (cur == GEARPOSITION_PARK ||
+          cur == GEARPOSITION_REVERSE) {
+        // 실제 기어가 P·R 로 보고되는데 차가 움직인다 — 리포트를 신뢰할 수
+        // 없는 상태다. 그 값으로 강제하면 오히려 위험하므로 손대지 않는다.
+        ROS_WARN_THROTTLE(1.0,
+          "%s: 주행 중(v=%.2f)인데 기어 리포트가 %d 다 — 변속 가드 미적용",
+          ros::this_node::getName().c_str(), v_meas, cur);
+      } else {
+        ROS_WARN_THROTTLE(1.0,
+          "%s: 주행 중 변속 요청 거부 (%d -> %d, v=%.2f m/s). 실제 기어 %d 유지",
+          ros::this_node::getName().c_str(),
+          cur, ctrl.target_gear, v_meas, cur);
+        ctrl.target_gear = cur;
+      }
+    }
+  }
 
   // PrimaryCommand publish
   kona_driver_msgs::PrimaryCommand primary;
@@ -263,8 +314,19 @@ void KonaControlProbeNode::buildProbeVehicle(const ProbeVehicleDataCache& t, tod
 
   out.vehicle_mile   = t.vehicle_mile;
 
-  // mode
-  out.vehicle_mode_status = (t.acc.acc_en_status==1 && t.steer.eps_en_status==1) ? 2 : 0;
+  // mode — 계약: 0 = 미체결(Manual) / 1 = 체결·자율(Auto) / 2 = 체결·원격(Remote)
+  //
+  // ★ "체결됐는가" 를 묻는 소비자는 in (1, 2) 로 검사해야 한다. == 2 로 쓰면
+  //   자율주행 중에는 1 이 나와 오판한다 — waypoint_follower._armed() 가 그래서
+  //   ARMING 을 통과하지 못해 자율주행이 시작조차 안 된 일이 있다(2026-09-02).
+  //   이 값의 의미를 바꿀 때는 소비자를 전수 확인할 것.
+  //   현재 소비자: follower._armed(), 패널 체결 표시, 오퍼레이터 화면(0/1/2).
+  //
+  //   명령이 control_cmd_final 로 합류한 뒤라 probe 만으로는 출처를 알 수 없어
+  //   mode_manager 의 판단(/autonomous/status)을 받아쓴다. 오퍼레이터 화면은
+  //   이미 1 을 Auto 로 해석하므로 여기만 고치면 원격 화면까지 맞는다.
+  const bool engaged = (t.acc.acc_en_status == 1 && t.steer.eps_en_status == 1);
+  out.vehicle_mode_status = !engaged ? 0 : (t.autonomous_authority ? 1 : 2);
 
   // subsystems status
   // out.steer_status = static_cast<uint8_t>(t.steer.eps_control_status);  // EPS 상태 코드

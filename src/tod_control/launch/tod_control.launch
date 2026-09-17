@@ -2,6 +2,10 @@
 <launch>
 
     <arg name="isVehicle" default="false"/>
+
+    <!-- 통신 지연 계측 노드(CorrectionAlgorithm). 기본 켜짐 — 관측 전용이라
+         제어 경로에 영향이 없다. 문제 격리 시 false 로 끈다. -->
+    <arg name="use_delay_monitor" default="true"/>
     <arg name="vehicleID" default="kona"/> 
     <param name="/vehicleID" type="string" value="$(arg vehicleID)" />
 
@@ -55,9 +59,43 @@
     </group>
 
     <group ns="Vehicle/Control" if="$(eval isVehicle)">
+        <!-- 1. MQTT → ROS: 조작자 명령 수신 -->
         <node name="ControlCommandReceiver" pkg="tod_control" type="ControlCmdReceiver" output="screen" respawn="true">
             <remap from="control_cmd_data" to="/Vehicle/Control/control_cmd_data"/>
             <remap from="distance"        to="/vehicle/distance"/>
+        </node>
+
+        <!-- ══ 2. 통신 지연 계측 (CorrectionAlgorithm) ═══════════════════════
+             Operator 가 찍은 header.stamp 와 차량 수신 시각의 차이로
+             Operator→차량 단방향 지연을 재고 통계·CSV·진단 토픽으로 노출한다.
+
+             진단 토픽 (private ns):
+               /Vehicle/Control/CorrectionAlgorithm/delay_ms     Float64  원값(부호 유지)
+               /Vehicle/Control/CorrectionAlgorithm/delay_stats  Float64MultiArray
+                        [n, min, max, mean, p50, p95, neg, missing_stamp, over_clamp, hz]
+               /Vehicle/Control/CorrectionAlgorithm/sync_ok      Bool  시각 동기 건전성
+               /Vehicle/Control/CorrectionAlgorithm/comm_ok      Bool  명령 두절 여부
+
+             ★ 기본은 관측 전용이다 (enable_correction=false).
+               ControlCmd 를 일절 발행하지 않으므로 제어 경로에 영향이 없다.
+
+             ★ 제어 개입을 켤 때 (enable_correction:=true)
+               출력은 control_cmd_corrected 이며 control_cmd_final 이 아니다.
+               control_cmd_final 은 mode_manager_node 가 발행하는 토픽이라
+               여기에 두 번째 발행자를 붙이면
+                 · TOD 모드      : 원본과 보정본이 번갈아 나가 보정이 반쯤 무효
+                 · 자율주행 모드 : mode_manager 중재를 우회해 TOD 명령이 차량에 도달
+               가 된다. 직렬로 끼우려면 mode_manager 의 입력을 바꿔야 한다:
+                 waypoint_autonomous.launch 의
+                   <arg name="tod_cmd_topic" default="/Vehicle/Control/control_cmd_data"/>
+                 를 /Vehicle/Control/control_cmd_corrected 로 변경.
+             ═══════════════════════════════════════════════════════════════ -->
+        <node name="CorrectionAlgorithm" pkg="tod_control" type="CorrectionAlgorithm"
+              output="screen" respawn="true" if="$(arg use_delay_monitor)">
+            <rosparam file="$(find tod_control)/config/correction_params.yaml" command="load"/>
+            <remap from="control_cmd_data"      to="/Vehicle/Control/control_cmd_data"/>
+            <remap from="control_cmd_corrected" to="/Vehicle/Control/control_cmd_corrected"/>
+            <remap from="probe_vehicle_data"    to="/Vehicle/kona/interface/probe_vehicle_data"/>
         </node>
     </group>
 

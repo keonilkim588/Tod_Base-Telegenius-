@@ -73,10 +73,23 @@ signals:
   void signal_on_pushButton_DBconfigSave_clicked(const nr_v2x_msgs::V2XDataConfig V2XConfig);
   void signal_save_directory_path_changed(const std::string cur_directory);
   void signal_on_radioBtn_Select_clicked(uint8_t mode_status);
+  // 차량 측 제어권 중재 — true = 자율주행 요청, false = TOD 인계 요청
+  void signal_authority_changed(bool autonomous);
   void control_value_changed(const std::string &name, int value); 
   
 public slots:
   void quitAll();
+
+  // 다른 프로세스(차량측 waypoint 패널)의 요청으로 이 창을 앞으로 가져온다.
+  // ROS 콜백은 AsyncSpinner 의 별도 스레드에서 도므로 반드시 시그널을 거쳐
+  // 이 슬롯으로 들어와야 한다 (Qt 위젯을 다른 스레드에서 만지면 안 됨).
+  void bring_to_front(const QString& reason);
+
+  // ── 차량 측 제어권 중재 ────────────────────────────────────────────
+  // 위와 같은 이유로 전부 슬롯이다 (ROS 콜백 스레드 → 큐 연결 → GUI 스레드).
+  void set_engage_ready(QString reason);     // "" = 지금 자율주행 가능
+  void set_authority_mode(QString mode);     // "TOD" / "AUTONOMOUS"
+  void request_session(QString action);      // "START" / "STOP"
 
   // 좌측 메뉴
   void on_statusBtn_clicked();
@@ -147,6 +160,8 @@ private:
   void init_plot();
   void register_control_mode_buttons();
   void register_video_mode_buttons();
+  void register_authority_buttons();
+  void refresh_authority_buttons();
 
   bool loadLanelet2IntoCanvas(const QString& file);
 
@@ -196,6 +211,15 @@ private:
 
   QtWidgetGroup control_buttons;
   QtWidgetGroup video_mode_buttons;
+  // 차량 측 제어권 중재 버튼. .ui 를 건드리지 않고 코드로 만들어
+  // Direct/Indirect 버튼과 같은 레이아웃에 끼워 넣는다.
+  QtWidgetGroup authority_buttons;
+  QPushButton* btn_authority_auto_{nullptr};
+  QPushButton* btn_authority_tod_{nullptr};
+  // follower 가 알려준 engage 준비 상태. 비어 있으면 지금 켤 수 있다.
+  // 초기값은 "미수신" — 자율주행 스택이 안 떠 있으면 버튼을 열면 안 된다.
+  QString engage_ready_{"자율주행 스택 미수신"};
+  QString authority_mode_;
 
   struct MetricSeries { QCPGraph* graph{nullptr}; QString yLabel; };
   std::map<QString, MetricSeries> metrics_;

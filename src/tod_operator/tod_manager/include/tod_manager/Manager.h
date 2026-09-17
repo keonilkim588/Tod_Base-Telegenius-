@@ -29,6 +29,8 @@
 #include <boost/filesystem.hpp>
 
 // ===== ROS msgs =====
+#include <std_msgs/String.h>
+#include <std_msgs/Bool.h>
 #include "tod_msgs/Status.h"
 #include "tod_msgs/ControlCmd.h"
 #include "tod_msgs/ProbeVehicleData.h"
@@ -95,6 +97,8 @@ public:
   void handle_signal_on_psid_add_delete_clicked(uint32_t psid, int action);
   void handle_signal_on_db_save_clicked(const nr_v2x_msgs::V2XDataConfig v2x_db);
   void handle_signal_control_sens_value(const std::string& name, int value);
+  // 차량 측 제어권 중재 — 창의 [자율주행]/[TOD] 버튼이 부른다.
+  void handle_signal_authority_changed(bool autonomous);
   // ===== DB 저장 쓰레드 =====
   void start_db_save(const int frequency_ms);
   void stop_db_save();
@@ -112,6 +116,12 @@ signals:
   void signal_network_status(tcpip_msgs::status, std::string, bool);
   void signal_socket_id(bool success, uint32_t socket_id);
   void signal_Disconnect();  // 연결 실패/종료 시 UI 업데이트용
+  // 차량측 waypoint 패널이 제어권을 넘겼을 때 창을 앞으로 (스레드 경계 통과용)
+  void signal_focus_request(QString reason);
+  // 차량 측 제어권 중재용 (isVehicle 일 때만 배선된다)
+  void signal_engage_ready(QString reason);    // "" = 지금 자율주행 가능
+  void signal_authority_mode(QString mode);    // "TOD" / "AUTONOMOUS"
+  void signal_session_request(QString action); // "START" / "STOP"
 
 private:
   // ===== ROS 콜백 =====
@@ -124,6 +134,12 @@ private:
   void callback_network_status(const tcpip_msgs::statusConstPtr& msg);
   void callback_lat_status(const kona_driver_msgs::SteerReportConstPtr& msg);
   void callback_lon_status(const kona_driver_msgs::AccReportConstPtr& msg);
+  void callback_ui_focus(const std_msgs::StringConstPtr& msg);
+  void callback_engage_ready(const std_msgs::StringConstPtr& msg);
+  void callback_authority_mode(const std_msgs::StringConstPtr& msg);
+  void callback_session_request(const std_msgs::StringConstPtr& msg);
+  // 조작자 상태 수신이 끊겼는지 주기적으로 알린다 (차량 역할에서만).
+  void publish_operator_link_status();
 
   // ===== 내부 상태 갱신 =====
   void on_mode_changed(uint8_t mode);  // 0: Vehicle, 1: Operator (UI에서 라디오 버튼)
@@ -189,6 +205,27 @@ private:
   ros::NodeHandle nh_;
   ros::Subscriber sub_ctrl_cmd_, sub_pvd_, sub_v2xstat_, sub_modem_rx_, sub_modem_tx_, sub_com_status_, sub_network_;
   ros::Subscriber sub_acc_status_, sub_steer_status_;
+  ros::Subscriber sub_ui_focus_;
+  // ── 차량 측 제어권 중재 (isVehicle 일 때만 생성) ──────────────────
+  ros::Subscriber sub_engage_ready_;    // /autonomous/engage_ready
+  ros::Subscriber sub_authority_mode_;  // /autonomous/status
+  ros::Subscriber sub_session_req_;     // /tod/ui/session_request
+  ros::Publisher  pub_autonomous_enable_;   // /autonomous/enable
+  ros::Publisher  pub_handover_request_;    // /autonomous/handover_request
+  // 직전 제어권 모드. AUTONOMOUS → TOD 전이를 잡아 세션을 START 로 올린다.
+  std::string last_authority_mode_;
+
+  // ── 조작자 링크 감시 (isVehicle 일 때만) ──────────────────────────
+  // 상대측 status_msg 를 마지막으로 받은 시각. ROS 토픽으로 나가는
+  // /Vehicle/Manager/status_msg 의 operator_header.stamp 는 rosthread 발행
+  // 루프가 차량 로컬 시각으로 덮어쓰므로(rosthread.h) 신선도 판정에 쓸 수
+  // 없다. 그래서 수신 시각을 여기서 따로 잡는다.
+  //
+  // ★ its_mutex 를 쓰지 않는다. 그 락은 its_status_msg 를 지키며 20 Hz 발행
+  //   루프와 GUI 가 이미 경합하는데, MQTT 콜백까지 얹을 이유가 없다.
+  std::atomic<double> last_status_rx_sec_{0.0};
+  ros::Publisher pub_operator_link_;      // /tod/operator_link_ok
+  double operator_link_timeout_{2.0};
 
   // ===== UI/데이터 =====
   v2xManagerWindow* its_v2xManagerWindow{nullptr};

@@ -41,6 +41,11 @@
     :reader longitude
     :initarg :longitude
     :type cl:float
+    :initform 0.0)
+   (heading_deg
+    :reader heading_deg
+    :initarg :heading_deg
+    :type cl:float
     :initform 0.0))
 )
 
@@ -86,6 +91,11 @@
 (cl:defmethod longitude-val ((m <DetectionGPS>))
   (roslisp-msg-protocol:msg-deprecation-warning "Using old-style slot reader tod_yolo-msg:longitude-val is deprecated.  Use tod_yolo-msg:longitude instead.")
   (longitude m))
+
+(cl:ensure-generic-function 'heading_deg-val :lambda-list '(m))
+(cl:defmethod heading_deg-val ((m <DetectionGPS>))
+  (roslisp-msg-protocol:msg-deprecation-warning "Using old-style slot reader tod_yolo-msg:heading_deg-val is deprecated.  Use tod_yolo-msg:heading_deg instead.")
+  (heading_deg m))
 (cl:defmethod roslisp-msg-protocol:serialize ((msg <DetectionGPS>) ostream)
   "Serializes a message object of type '<DetectionGPS>"
   (cl:let ((__ros_str_len (cl:length (cl:slot-value msg 'class_name))))
@@ -132,6 +142,11 @@
     (cl:write-byte (cl:ldb (cl:byte 8 40) bits) ostream)
     (cl:write-byte (cl:ldb (cl:byte 8 48) bits) ostream)
     (cl:write-byte (cl:ldb (cl:byte 8 56) bits) ostream))
+  (cl:let ((bits (roslisp-utils:encode-single-float-bits (cl:slot-value msg 'heading_deg))))
+    (cl:write-byte (cl:ldb (cl:byte 8 0) bits) ostream)
+    (cl:write-byte (cl:ldb (cl:byte 8 8) bits) ostream)
+    (cl:write-byte (cl:ldb (cl:byte 8 16) bits) ostream)
+    (cl:write-byte (cl:ldb (cl:byte 8 24) bits) ostream))
 )
 (cl:defmethod roslisp-msg-protocol:deserialize ((msg <DetectionGPS>) istream)
   "Deserializes a message object of type '<DetectionGPS>"
@@ -187,6 +202,12 @@
       (cl:setf (cl:ldb (cl:byte 8 48) bits) (cl:read-byte istream))
       (cl:setf (cl:ldb (cl:byte 8 56) bits) (cl:read-byte istream))
     (cl:setf (cl:slot-value msg 'longitude) (roslisp-utils:decode-double-float-bits bits)))
+    (cl:let ((bits 0))
+      (cl:setf (cl:ldb (cl:byte 8 0) bits) (cl:read-byte istream))
+      (cl:setf (cl:ldb (cl:byte 8 8) bits) (cl:read-byte istream))
+      (cl:setf (cl:ldb (cl:byte 8 16) bits) (cl:read-byte istream))
+      (cl:setf (cl:ldb (cl:byte 8 24) bits) (cl:read-byte istream))
+    (cl:setf (cl:slot-value msg 'heading_deg) (roslisp-utils:decode-single-float-bits bits)))
   msg
 )
 (cl:defmethod roslisp-msg-protocol:ros-datatype ((msg (cl:eql '<DetectionGPS>)))
@@ -197,16 +218,16 @@
   "tod_yolo/DetectionGPS")
 (cl:defmethod roslisp-msg-protocol:md5sum ((type (cl:eql '<DetectionGPS>)))
   "Returns md5sum for a message object of type '<DetectionGPS>"
-  "6fd5d45501e98a12218cba7423db61ec")
+  "e3c5e109d40c769244df278e8854141a")
 (cl:defmethod roslisp-msg-protocol:md5sum ((type (cl:eql 'DetectionGPS)))
   "Returns md5sum for a message object of type 'DetectionGPS"
-  "6fd5d45501e98a12218cba7423db61ec")
+  "e3c5e109d40c769244df278e8854141a")
 (cl:defmethod roslisp-msg-protocol:message-definition ((type (cl:eql '<DetectionGPS>)))
   "Returns full string definition for message of type '<DetectionGPS>"
-  (cl:format cl:nil "string  class_name~%float32 confidence~%float32 world_x~%float32 world_y~%float32 dist~%float64 latitude~%float64 longitude~%~%~%"))
+  (cl:format cl:nil "string  class_name~%float32 confidence~%float32 world_x~%float32 world_y~%float32 dist~%float64 latitude~%float64 longitude~%float32 heading_deg~%~%~%"))
 (cl:defmethod roslisp-msg-protocol:message-definition ((type (cl:eql 'DetectionGPS)))
   "Returns full string definition for message of type 'DetectionGPS"
-  (cl:format cl:nil "string  class_name~%float32 confidence~%float32 world_x~%float32 world_y~%float32 dist~%float64 latitude~%float64 longitude~%~%~%"))
+  (cl:format cl:nil "string  class_name~%float32 confidence~%float32 world_x~%float32 world_y~%float32 dist~%float64 latitude~%float64 longitude~%float32 heading_deg~%~%~%"))
 (cl:defmethod roslisp-msg-protocol:serialization-length ((msg <DetectionGPS>))
   (cl:+ 0
      4 (cl:length (cl:slot-value msg 'class_name))
@@ -216,6 +237,7 @@
      4
      8
      8
+     4
 ))
 (cl:defmethod roslisp-msg-protocol:ros-message-to-list ((msg <DetectionGPS>))
   "Converts a ROS message object to a list"
@@ -227,4 +249,5 @@
     (cl:cons ':dist (dist msg))
     (cl:cons ':latitude (latitude msg))
     (cl:cons ':longitude (longitude msg))
+    (cl:cons ':heading_deg (heading_deg msg))
 ))

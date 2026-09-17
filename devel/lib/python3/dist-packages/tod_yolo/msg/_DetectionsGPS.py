@@ -10,7 +10,7 @@ import std_msgs.msg
 import tod_yolo.msg
 
 class DetectionsGPS(genpy.Message):
-  _md5sum = "e05c2a0c7b284380a48b737386d5f63f"
+  _md5sum = "0ecd399a79509eab8a7cc46644d0b8ae"
   _type = "tod_yolo/DetectionsGPS"
   _has_header = True  # flag to mark the presence of a Header object
   _full_text = """std_msgs/Header         header
@@ -44,6 +44,7 @@ float32 world_y
 float32 dist
 float64 latitude
 float64 longitude
+float32 heading_deg
 """
   __slots__ = ['header','vehicle_latitude','vehicle_longitude','vehicle_heading','objects']
   _slot_types = ['std_msgs/Header','float64','float64','float32','tod_yolo/DetectionGPS[]']
@@ -114,7 +115,7 @@ float64 longitude
           length = len(_x)
         buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
         _x = val1
-        buff.write(_get_struct_4f2d().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude))
+        buff.write(_get_struct_4f2df().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -165,8 +166,8 @@ float64 longitude
           val1.class_name = str[start:end]
         _x = val1
         start = end
-        end += 32
-        (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude,) = _get_struct_4f2d().unpack(str[start:end])
+        end += 36
+        (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg,) = _get_struct_4f2df().unpack(str[start:end])
         self.objects.append(val1)
       return self
     except struct.error as e:
@@ -200,7 +201,7 @@ float64 longitude
           length = len(_x)
         buff.write(struct.Struct('<I%ss'%length).pack(length, _x))
         _x = val1
-        buff.write(_get_struct_4f2d().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude))
+        buff.write(_get_struct_4f2df().pack(_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg))
     except struct.error as se: self._check_types(struct.error("%s: '%s' when writing '%s'" % (type(se), str(se), str(locals().get('_x', self)))))
     except TypeError as te: self._check_types(ValueError("%s: '%s' when writing '%s'" % (type(te), str(te), str(locals().get('_x', self)))))
 
@@ -252,8 +253,8 @@ float64 longitude
           val1.class_name = str[start:end]
         _x = val1
         start = end
-        end += 32
-        (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude,) = _get_struct_4f2d().unpack(str[start:end])
+        end += 36
+        (_x.confidence, _x.world_x, _x.world_y, _x.dist, _x.latitude, _x.longitude, _x.heading_deg,) = _get_struct_4f2df().unpack(str[start:end])
         self.objects.append(val1)
       return self
     except struct.error as e:
@@ -275,9 +276,9 @@ def _get_struct_3I():
     if _struct_3I is None:
         _struct_3I = struct.Struct("<3I")
     return _struct_3I
-_struct_4f2d = None
-def _get_struct_4f2d():
-    global _struct_4f2d
-    if _struct_4f2d is None:
-        _struct_4f2d = struct.Struct("<4f2d")
-    return _struct_4f2d
+_struct_4f2df = None
+def _get_struct_4f2df():
+    global _struct_4f2df
+    if _struct_4f2df is None:
+        _struct_4f2df = struct.Struct("<4f2df")
+    return _struct_4f2df

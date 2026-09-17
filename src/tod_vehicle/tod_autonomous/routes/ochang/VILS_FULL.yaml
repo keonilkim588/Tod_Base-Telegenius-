@@ -1,0 +1,27 @@
+created: '2026-08-20T12:04:28'
+raw_source: raw/VILS_FULL_20260820_120427_raw.csv
+record_min_ds: 0.2
+record_duration_s: 244.1
+rebuilt: false
+fix_quality_stats:
+  4: 1754
+sample_ds: 0.5
+postprocess_mode: smooth
+smooth_window: 11
+v_target_mps: 1.5
+a_dec_mps2: 1.5
+raw_points: 1753
+low_quality_points: 0
+trim_stationary_s: 2.0
+trim_speed_mps: 0.1
+trim_backtrack_span_m: 5.0
+trimmed_head: 1
+trimmed_tail: 0
+warnings: []
+name: VILS_FULL
+proj_string: +proj=tmerc +lat_0=36.7293749 +lon_0=127.442852 +k=1 +x_0=0 +y_0=0 +datum=WGS84
+  +units=m +no_defs
+is_loop: false
+n_points: 841
+length_m: 417.167
+mean_ds_m: 0.4966

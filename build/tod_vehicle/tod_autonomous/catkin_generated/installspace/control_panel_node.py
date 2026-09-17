@@ -117,6 +117,17 @@ class ControlPanelNode(QWidget):
         )
         root.addWidget(self._mode_label)
 
+        # ── 경로 준비 상태 표시 ──────────────────────────────────────
+        self._ready_label = QLabel('[대기] RViz에서 목적지를 설정하세요')
+        self._ready_label.setAlignment(Qt.AlignCenter)
+        self._ready_label.setFont(QFont('monospace', 10))
+        self._ready_label.setFixedHeight(28)
+        self._ready_label.setStyleSheet(
+            'background-color: #2a2a3e; border-radius: 5px;'
+            'color: #6c7086;'
+        )
+        root.addWidget(self._ready_label)
+
         # ── 모드 전환 버튼 ────────────────────────────────────────────
         btn_row = QHBoxLayout()
         self._btn_auto = QPushButton('자율주행 ON')
@@ -133,6 +144,7 @@ class ControlPanelNode(QWidget):
             )
         self._btn_auto.clicked.connect(self._on_auto_on)
         self._btn_tod.clicked.connect(self._on_tod)
+        self._btn_auto.setEnabled(False)   # 경로 설정 전까지 비활성
         btn_row.addWidget(self._btn_auto)
         btn_row.addWidget(self._btn_tod)
         root.addLayout(btn_row)
@@ -232,14 +244,29 @@ class ControlPanelNode(QWidget):
         if cnt > 0:
             self._lbl_path._val_label.setText(f'{cnt} waypoints')
             self._lbl_path._val_label.setStyleSheet('color: #89b4fa;')
+            self._btn_auto.setEnabled(True)
+            self._ready_label.setText('[준비] 경로 설정 완료 — 자율주행 시작 가능')
+            self._ready_label.setStyleSheet(
+                'background-color: #1e3a2e; border-radius: 5px;'
+                'color: #a6e3a1;'
+            )
         else:
             self._lbl_path._val_label.setText('없음 (루프)')
             self._lbl_path._val_label.setStyleSheet('color: #7f849c;')
+            self._btn_auto.setEnabled(False)
+            self._ready_label.setText('[대기] RViz에서 목적지를 설정하세요')
+            self._ready_label.setStyleSheet(
+                'background-color: #2a2a3e; border-radius: 5px;'
+                'color: #6c7086;'
+            )
 
     # ------------------------------------------------------------------
     # 버튼 핸들러
     # ------------------------------------------------------------------
     def _on_auto_on(self):
+        if self._wp_cnt == 0:
+            rospy.logwarn('[control_panel] 경로 미설정 — 자율주행 불가')
+            return
         self._pub_enable.publish(Bool(data=True))
         rospy.loginfo('[control_panel] 자율주행 모드 ON')
 

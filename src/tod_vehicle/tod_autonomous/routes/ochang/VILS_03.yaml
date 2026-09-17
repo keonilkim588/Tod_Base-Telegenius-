@@ -1,0 +1,32 @@
+created: '2026-08-18T14:34:30'
+raw_source: raw/VILS_03_20260818_143430_raw.csv
+record_min_ds: 0.2
+record_duration_s: 43.7
+rebuilt: false
+fix_quality_stats:
+  2: 39
+  4: 158
+  6: 293
+sample_ds: 0.5
+postprocess_mode: smooth
+smooth_window: 11
+v_target_mps: 1.5
+a_dec_mps2: 1.5
+raw_points: 489
+low_quality_points: 347
+trim_stationary_s: 2.0
+trim_speed_mps: 0.1
+trim_backtrack_span_m: 5.0
+trimmed_head: 1
+trimmed_tail: 0
+warnings:
+- '간격 불균일: 43/436 구간이 0.50m ±20% 벗어남'
+- yaw 불연속 4개 구간 (최대 173.1°)
+- 저품질(RTK 미Fixed) 구간 347/437 = 79.4%
+name: VILS_03
+proj_string: +proj=tmerc +lat_0=36.7293749 +lon_0=127.442852 +k=1 +x_0=0 +y_0=0 +datum=WGS84
+  +units=m +no_defs
+is_loop: false
+n_points: 437
+length_m: 202.136
+mean_ds_m: 0.4636

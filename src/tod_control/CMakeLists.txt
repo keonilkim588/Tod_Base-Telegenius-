@@ -65,5 +65,6 @@ add_subdirectory(src/vehicle)
 # 리소스/런치 설치
 install(DIRECTORY include/${PROJECT_NAME}/
   launch
+  config
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

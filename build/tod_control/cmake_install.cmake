@@ -56,6 +56,7 @@ if("x${CMAKE_INSTALL_COMPONENT}x" STREQUAL "xUnspecifiedx" OR NOT CMAKE_INSTALL_
   file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/share/tod_control" TYPE DIRECTORY FILES
     "/home/nvidia/tod_kona_ws/src/tod_control/include/tod_control/"
     "/home/nvidia/tod_kona_ws/src/tod_control/launch"
+    "/home/nvidia/tod_kona_ws/src/tod_control/config"
     )
 endif()
 

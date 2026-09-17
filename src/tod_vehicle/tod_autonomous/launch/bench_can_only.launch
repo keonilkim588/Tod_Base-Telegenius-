@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- ══════════════════════════════════════════════════════════════
+       bench_can_only.launch — CAN 계층만 띄운다
+
+       socketcan_bridge + kona_can_node 만. kona_control_probe 는 일부러 뺀다.
+       probe 가 살아 있으면 primary_command / second_command 에 50 Hz 로
+       발행하므로 발행자가 둘이 되어 어느 명령이 CAN 으로 가는지 알 수 없다.
+
+       이 상태에서 can_direct_test.py 로 PrimaryCommand / SecondCommand 를
+       직접 주입하면 eps_en · gear_cmd · eps_speed · 체크섬을 하나씩 바꿔가며
+       ECU 반응을 A/B 할 수 있다.
+
+       ★ vehicle.launch 는 반드시 내려둘 것
+       ══════════════════════════════════════════════════════════════ -->
+
+  <arg name="ns"         default="Vehicle/kona/interface"/>
+  <arg name="can_device" default="can0"/>
+
+  <group ns="$(arg ns)">
+    <include file="$(find kona_can_bridge)/launch/kona_can_bridge.launch">
+      <arg name="can_device"   value="$(arg can_device)"/>
+      <arg name="filters_yaml" value="$(find kona_can_bridge)/config/socketcan_filters.yaml"/>
+      <arg name="rx_topic"     value="can/rx"/>
+      <arg name="tx_topic"     value="can/tx"/>
+      <arg name="rx_queue"     value="100"/>
+    </include>
+  </group>
+
+</launch>

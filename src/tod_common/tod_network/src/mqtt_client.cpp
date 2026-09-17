@@ -50,7 +50,6 @@ int MqttClient::publish(const std::string& topic /*"/Vehicle/VehicleBridge/Manag
 
 int MqttClient::disconnect() {
     try {
-        _client.connect(_connOpts);
         _client.disconnect()->wait();
         _clientIsConnected = false;
     } catch (const mqtt::exception& exc) {

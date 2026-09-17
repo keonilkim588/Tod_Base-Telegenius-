@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""
+localization_node — GNSS + Heading → map frame PoseStamped + TF
+
+/fix (NavSatFix) + /heading (QuaternionStamped)
+→ /autonomous/pose (PoseStamped, frame=map)
+→ TF: map → base_footprint
+"""
+
+import math
+import sys, os
+import rospy
+import tf2_ros
+from pyproj import Transformer
+from sensor_msgs.msg import NavSatFix
+from geometry_msgs.msg import (PoseStamped, Pose, Point, Quaternion,
+                                QuaternionStamped, TransformStamped)
+from std_msgs.msg import Header, ColorRGBA
+from visualization_msgs.msg import Marker
+
+
+def _yaw_to_quat(yaw_rad):
+    """yaw → geometry_msgs/Quaternion (roll=0, pitch=0)"""
+    cy, sy = math.cos(yaw_rad * 0.5), math.sin(yaw_rad * 0.5)
+    return Quaternion(x=0.0, y=0.0, z=sy, w=cy)
+
+
+def _quat_to_yaw(q):
+    """geometry_msgs/Quaternion → yaw (rad)"""
+    siny = 2.0 * (q.w * q.z + q.x * q.y)
+    cosy = 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
+    return math.atan2(siny, cosy)
+
+
+class LocalizationNode:
+    def __init__(self):
+        rospy.init_node("localization_node")
+
+        # ★ 기본값을 두지 않는다. 원점이 틀리면 증상이 에러가 아니라 조용한
+        #   수십~수백 m 오프셋이라, 설정 누락 시 옛 부지 원점으로 대체되는
+        #   것이 침묵 오작동 그 자체다. 없으면 기동을 거부한다.
+        #   값은 config/sites/<site>.yaml 에서만 온다.
+        proj_str   = rospy.get_param("~proj_string", "")
+        if not proj_str:
+            rospy.logfatal(
+                "[localization] proj_string 이 없다 — 기동 거부.\n"
+                "  좌표계 원점은 config/sites/<site>.yaml 에서만 정의한다.\n"
+                "  waypoint_autonomous.launch 로 띄우거나(site:= 인자),\n"
+                "  단독 기동이라면 _proj_string:= 로 직접 넘겨라.")
+            sys.exit(1)
+        self.map_frame  = rospy.get_param("~map_frame",  "map")
+        self.base_frame = rospy.get_param("~base_frame", "base_footprint")
+        fix_topic     = rospy.get_param("~fix_topic",     "/fix")
+        heading_topic = rospy.get_param("~heading_topic", "/heading")
+
+        # WGS84 → local TM 변환기
+        self._transformer = Transformer.from_crs(
+            "EPSG:4326",  # WGS84
+            proj_str,
+            always_xy=False  # input order: lat, lon
+        )
+
+        # HDT 안테나 베이스라인이 차체 종축과 틀어진 각도 보정 (deg, CW 양수).
+        # Pure Pursuit에서 heading 편의는 e_ss = lookahead × 편의 만큼의
+        # 상수 횡오차로 나타난다 (6 m lookahead, 1° → 10.5 cm).
+        # Phase 5에서 CTE 평균이 0이 되도록 튜닝한다.
+        self._hdg_offset = math.radians(
+            rospy.get_param("~heading_offset_deg", 0.0))
+        if self._hdg_offset != 0.0:
+            rospy.loginfo(f"[localization] heading 보정: "
+                          f"{math.degrees(self._hdg_offset):.3f}°")
+
+        rot_deg = rospy.get_param("~map_rotation_deg", 0.0)
+        self._cos_r = math.cos(math.radians(rot_deg))
+        self._sin_r = math.sin(math.radians(rot_deg))
+        self._apply_rot = (rot_deg != 0.0)
+        if self._apply_rot:
+            rospy.loginfo(f"[localization] 맵 회전 보정: {rot_deg:.3f}°")
+
+        # map_calibrator.py의 ICP 출력과 동일한 순서로 적용: p' = R·p + offset
+        # map_server_node/goal_manager_node의 Lanelet2Parser offset_x/y와 반드시 같은 값을 써야
+        # 위치·경로·조향이 같은 프레임을 공유함 (map_offset_x/y 없이 회전만 적용하면 안 됨)
+        self._offset_x = rospy.get_param("~map_offset_x", 0.0)
+        self._offset_y = rospy.get_param("~map_offset_y", 0.0)
+        if self._offset_x != 0.0 or self._offset_y != 0.0:
+            rospy.loginfo(f"[localization] 맵 평행이동 보정: ({self._offset_x:.3f}, {self._offset_y:.3f}) m")
+
+        self._lat = self._lon = None
+        self._yaw = 0.0
+        self._has_fix = False
+
+        self._tf_broadcaster = tf2_ros.TransformBroadcaster()
+        self._pub        = rospy.Publisher("/autonomous/pose",        PoseStamped, queue_size=5)
+        self._pub_marker = rospy.Publisher("/autonomous/pose_marker", Marker,      queue_size=5)
+
+        rospy.Subscriber(fix_topic,     NavSatFix,         self._fix_cb)
+        rospy.Subscriber(heading_topic, QuaternionStamped, self._heading_cb)
+
+        rospy.loginfo(f"[localization] fix={fix_topic}  heading={heading_topic}")
+        rospy.loginfo(f"[localization] proj={proj_str[:60]}...")
+
+    def _fix_cb(self, msg: NavSatFix):
+        if msg.status.status < 0:
+            return
+        self._lat = msg.latitude
+        self._lon = msg.longitude
+        self._has_fix = True
+        self._publish(msg.header.stamp)
+
+    def _heading_cb(self, msg: QuaternionStamped):
+        yaw = _quat_to_yaw(msg.quaternion)
+        if math.isfinite(yaw):
+            self._yaw = yaw
+
+    def _publish(self, stamp):
+        if not self._has_fix:
+            return
+
+        # GPS(WGS84) → 로컬 TM 좌표 (meters)
+        # Transformer with EPSG:4326: input = (lat, lon)
+        x, y = self._transformer.transform(self._lat, self._lon)
+
+        if self._apply_rot:
+            x, y = (x * self._cos_r - y * self._sin_r,
+                    x * self._sin_r + y * self._cos_r)
+
+        x += self._offset_x
+        y += self._offset_y
+
+        # GPS 헤딩(CW from North) → ROS ENU yaw(CCW from East)
+        quat = _yaw_to_quat(-(self._yaw + self._hdg_offset) + math.pi / 2.0)
+
+        # PoseStamped
+        ps = PoseStamped()
+        ps.header.stamp    = stamp
+        ps.header.frame_id = self.map_frame
+        ps.pose.position   = Point(x=x, y=y, z=0.0)
+        ps.pose.orientation = quat
+        self._pub.publish(ps)
+
+        # TF: map → base_footprint
+        tf_msg = TransformStamped()
+        tf_msg.header.stamp    = stamp
+        tf_msg.header.frame_id = self.map_frame
+        tf_msg.child_frame_id  = self.base_frame
+        tf_msg.transform.translation.x = x
+        tf_msg.transform.translation.y = y
+        tf_msg.transform.translation.z = 0.0
+        tf_msg.transform.rotation = quat
+        self._tf_broadcaster.sendTransform(tf_msg)
+
+        # 차량 헤딩 화살표 마커 (굵고 짧게)
+        m = Marker()
+        m.header.stamp    = stamp
+        m.header.frame_id = self.map_frame
+        m.ns     = 'vehicle_heading'
+        m.id     = 0
+        m.type   = Marker.ARROW
+        m.action = Marker.ADD
+        m.pose.position    = Point(x=x, y=y, z=0.3)
+        m.pose.orientation = quat
+        m.scale.x = 2.0   # 화살표 길이 (m)
+        m.scale.y = 1.5   # 화살표 두께 (m)
+        m.scale.z = 1.5   # 화살촉 높이 (m)
+        m.color   = ColorRGBA(0.1, 0.9, 0.3, 0.95)
+        m.lifetime = rospy.Duration(0.5)
+        self._pub_marker.publish(m)
+
+
+if __name__ == "__main__":
+    try:
+        LocalizationNode()
+        rospy.spin()
+    except rospy.ROSInterruptException:
+        pass

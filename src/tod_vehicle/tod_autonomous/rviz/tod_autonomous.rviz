@@ -136,15 +136,21 @@ Visualization Manager:
       Axes Radius: 0.10000000149011612
       Color: 255; 50; 0
       Enabled: true
-      Head Diameter: 1.5
-      Head Length: 0.9
+      Head Diameter: 1.8
+      Head Length: 1.0
       Name: Vehicle Pose
       Queue Size: 10
-      Shaft Diameter: 0.6
-      Shaft Length: 3
+      Shaft Diameter: 1.2
+      Shaft Length: 2.0
       Shape: Arrow
       Topic: /autonomous/pose
       Unreliable: false
+      Value: true
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /autonomous/pose_marker
+      Name: Vehicle Heading
+      Queue Size: 10
       Value: true
     - Class: rviz/Marker
       Enabled: true

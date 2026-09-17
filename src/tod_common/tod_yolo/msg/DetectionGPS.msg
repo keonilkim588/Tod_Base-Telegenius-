@@ -5,3 +5,4 @@ float32 world_y
 float32 dist
 float64 latitude
 float64 longitude
+float32 heading_deg

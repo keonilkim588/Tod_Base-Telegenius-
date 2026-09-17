@@ -2,6 +2,7 @@
 
 #include <ros/ros.h>
 #include <std_msgs/Header.h>
+#include <std_msgs/String.h>
 #include <sensor_msgs/NavSatFix.h>
 #include <geometry_msgs/QuaternionStamped.h>
 #include <tf/transform_datatypes.h>
@@ -15,6 +16,7 @@
 #include "tod_msgs/Status.h"
 #include "tod_msgs/ControlCmd.h"
 #include "tod_msgs/ProbeVehicleData.h"
+#include "tod_msgs/VehicleEnums.h"   // eGearPosition (전역 enum)
 
 // Vehicle reports (decoded by your CAN bridge)
 #include "kona_driver_msgs/SteerReport.h"
@@ -66,6 +68,16 @@ struct ProbeVehicleDataCache {
   float  heading_deg{0.0f}; // 0..360
   std::uint8_t gnss_status{0}; // 0: no-fix/unknown, 1: fix, 2: dgps/rtk 등 필요시 세분화
 
+  // 제어권이 자율인가 (mode_manager 판단). vehicle_mode_status 를 만들 때 쓴다.
+  // ★ 별도 멤버가 아니라 캐시에 둔다 — onTimer 가 락 안에서 캐시를 통째로
+  //   복사하므로, 여기 있으면 buildProbeVehicle 이 락 밖에서 읽어도 안전하다.
+  bool autonomous_authority{false};
+
+  // 기어 리포트를 한 번이라도 받았는가. 받기 전의 기본값(0=P)을 기준으로
+  // 쓰면 주행 중 D 요청을 P 로 강제해 버린다.
+  bool gear_seen{false};
+
+
   // misc
   std::uint16_t vehicle_mile{0};     // optional
   std::uint8_t  vehicle_mode_status{0};
@@ -85,6 +97,9 @@ public:
 private:
   // Callbacks
   void onControlCmd(const tod_msgs::ControlCmd::ConstPtr& m);
+  // 제어권이 자율인지 원격인지. 명령은 control_cmd_final 로 합류한 뒤라
+  // probe 만으로는 구분할 수 없어 mode_manager 의 판단을 받아쓴다.
+  void onAuthorityMode(const std_msgs::String::ConstPtr& m);
 
   void onSteer(const kona_driver_msgs::SteerReport::ConstPtr& m);
   void onAcc(const kona_driver_msgs::AccReport::ConstPtr& m);
@@ -120,6 +135,22 @@ private:
   // subs
   ros::Subscriber sub_tod_status_;
   ros::Subscriber sub_cmd_;
+  ros::Subscriber sub_authority_;
+
+  // ── 주행 중 변속 금지 가드 ────────────────────────────────────────
+  // CAN 직전은 자율·TOD·레거시가 모두 합류하는 유일한 관문이다. 소스마다
+  // 막으면 새 소스가 생길 때 또 뚫린다.
+  //
+  // ★ 임계값을 올리는 대신 연속 샘플로 확인한다. vehicle_speed 는 uint8
+  //   km/h 라 최소 눈금이 0.278 m/s 다 — 임계값 0.3 은 한 눈금 차이라
+  //   정차 중 노이즈 한 번에 걸린다. 그러면 last_safe_gear_ 가 P 로 굳어
+  //   SHIFTING(P→D)이 거부되고 자율주행이 시작조차 못 한다.
+  //   이 코드베이스는 정차(stop_confirm)·변속(shift_confirm_ticks)·
+  //   RTK(fixq_debounce) 판정에 모두 "한 샘플로 믿지 않는다" 를 쓴다.
+  double gear_lock_speed_{0.3};      // 주행 판정 임계 [m/s]
+  int    gear_lock_confirm_{5};      // 연속 확인 주기 수 (30 Hz 에서 약 167 ms)
+  int    moving_streak_{0};
+
   ros::Subscriber sub_steer_;
   ros::Subscriber sub_acc_;
   ros::Subscriber sub_brake_;

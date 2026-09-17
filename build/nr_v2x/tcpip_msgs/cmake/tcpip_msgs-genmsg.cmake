@@ -24,7 +24,7 @@ add_custom_target(_tcpip_msgs_generate_messages_check_deps_${_filename}
 
 get_filename_component(_filename "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg" NAME_WE)
 add_custom_target(_tcpip_msgs_generate_messages_check_deps_${_filename}
-  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "tcpip_msgs" "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg" "tcpip_msgs/tcp_server:tcpip_msgs/udp_socket:tcpip_msgs/tcp_client:tcpip_msgs/LinkMetrics:tcpip_msgs/tcp_socket:tcpip_msgs/endpoint"
+  COMMAND ${CATKIN_ENV} ${PYTHON_EXECUTABLE} ${GENMSG_CHECK_DEPS_SCRIPT} "tcpip_msgs" "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg" "tcpip_msgs/tcp_socket:tcpip_msgs/tcp_server:tcpip_msgs/endpoint:tcpip_msgs/LinkMetrics:tcpip_msgs/udp_socket:tcpip_msgs/tcp_client"
 )
 
 get_filename_component(_filename "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg" NAME_WE)
@@ -117,7 +117,7 @@ _generate_msg_cpp(tcpip_msgs
 _generate_msg_cpp(tcpip_msgs
   "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg"
   "${MSG_I_FLAGS}"
-  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg"
+  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg"
   ${CATKIN_DEVEL_PREFIX}/${gencpp_INSTALL_DIR}/tcpip_msgs
 )
 _generate_msg_cpp(tcpip_msgs
@@ -278,7 +278,7 @@ _generate_msg_eus(tcpip_msgs
 _generate_msg_eus(tcpip_msgs
   "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg"
   "${MSG_I_FLAGS}"
-  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg"
+  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg"
   ${CATKIN_DEVEL_PREFIX}/${geneus_INSTALL_DIR}/tcpip_msgs
 )
 _generate_msg_eus(tcpip_msgs
@@ -439,7 +439,7 @@ _generate_msg_lisp(tcpip_msgs
 _generate_msg_lisp(tcpip_msgs
   "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg"
   "${MSG_I_FLAGS}"
-  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg"
+  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg"
   ${CATKIN_DEVEL_PREFIX}/${genlisp_INSTALL_DIR}/tcpip_msgs
 )
 _generate_msg_lisp(tcpip_msgs
@@ -600,7 +600,7 @@ _generate_msg_nodejs(tcpip_msgs
 _generate_msg_nodejs(tcpip_msgs
   "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg"
   "${MSG_I_FLAGS}"
-  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg"
+  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg"
   ${CATKIN_DEVEL_PREFIX}/${gennodejs_INSTALL_DIR}/tcpip_msgs
 )
 _generate_msg_nodejs(tcpip_msgs
@@ -761,7 +761,7 @@ _generate_msg_py(tcpip_msgs
 _generate_msg_py(tcpip_msgs
   "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/status.msg"
   "${MSG_I_FLAGS}"
-  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg"
+  "/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_server.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/endpoint.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/LinkMetrics.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/udp_socket.msg;/home/nvidia/tod_kona_ws/src/nr_v2x/tcpip_msgs/msg/tcp_client.msg"
   ${CATKIN_DEVEL_PREFIX}/${genpy_INSTALL_DIR}/tcpip_msgs
 )
 _generate_msg_py(tcpip_msgs

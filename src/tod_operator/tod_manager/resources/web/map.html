@@ -171,7 +171,7 @@
   function normalizeLatLon(a, b) {
     const A = toNum(a), B = toNum(b);
     if (!Number.isFinite(A) || !Number.isFinite(B)) {
-      console.error('Bad coords', a, b); return { lat: FALLBACK_LAT, lon: FALLBACK_LON };
+      return null; // GPS fix 없음 — 호출자가 null 체크 후 업데이트 건너뜀
     }
     let lat, lon;
     if (Math.abs(A) > 90 && Math.abs(A) <= 180 && Math.abs(B) <= 90) {
@@ -287,6 +287,7 @@
     // 로봇 위치 업데이트 (아이콘이 ‘상단이 앞’이면 보정 필요: 예제 +270)
     Bridge.setRobotPosition.connect(function(lon, lat, c, d){ runOrQueue(function(){
       const p = normalizeLatLon(lon, lat);
+      if (!p) return;
       const parsed = parseHeadingAndId(c, d);
 
       const base = Number.isFinite(parsed.heading) ? parsed.heading : 0;
@@ -313,6 +314,7 @@
     // 차량 위치 업데이트 (아이콘이 ‘상단이 앞’이라 가정, 보정 없음)
     Bridge.setCarPosition.connect(function(lon, lat, c, d){ runOrQueue(function(){
       const p = normalizeLatLon(lon, lat);
+      if (!p) return;
       const parsed = parseHeadingAndId(c, d);
       const carHeading = Number.isFinite(parsed.heading) ? parsed.heading : 0;
 
