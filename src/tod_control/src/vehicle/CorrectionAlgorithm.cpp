@@ -53,10 +53,17 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
     pnh.param("emergency_decel_mps2",     p_emergency_decel_,         p_emergency_decel_);
     pnh.param("emergency_hold_steering",  p_emergency_hold_steering_, p_emergency_hold_steering_);
 
-    // Filter 1
+    // Filter 1 — 시정수 방식이 기본. 구 alpha 파라미터만 있는 설정도 그대로 돈다.
+    pnh.param("delay_full_ms",       p_delay_full_ms_,       p_delay_full_ms_);
+    pnh.param("smooth_tau_full_ms",  p_smooth_tau_full_ms_,  p_smooth_tau_full_ms_);
+    pnh.param("tau_window_sec",      p_tau_window_sec_,      p_tau_window_sec_);
+    pnh.param("tau_percentile",      p_tau_percentile_,      p_tau_percentile_);
+    pnh.param("use_stamp_dt",        p_use_stamp_dt_,        p_use_stamp_dt_);
+    p_tau_percentile_ = std::clamp(p_tau_percentile_, 0.0, 1.0);
     pnh.param("alpha_base", p_alpha_base_, p_alpha_base_);
     paramCompat(pnh, "alpha_delay_scale", "alpha_rtt_scale", p_alpha_delay_scale_);
     pnh.param("alpha_max",  p_alpha_max_,  p_alpha_max_);
+    p_use_legacy_alpha_ = (!pnh.hasParam("smooth_tau_full_ms")) && pnh.hasParam("alpha_base");
 
     // Filter 2 — 조향
     pnh.param("max_swa_deg",         p_max_swa_deg_,         p_max_swa_deg_);
@@ -98,6 +105,26 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
     ROS_INFO("[CorrectionAlgorithm] 계측 시작 | delay_threshold=%.0f ms, window=%.0f s, csv=%s",
              p_delay_threshold_ms_, p_stats_window_sec_,
              p_log_csv_path_.empty() ? "off" : p_log_csv_path_.c_str());
+
+    if (p_use_legacy_alpha_) {
+        ROS_WARN("[CorrectionAlgorithm] Filter1 = 구 alpha 방식 "
+                 "(base=%.2f, scale=%.4f, max=%.2f). 샘플률에 의존하고 임계에서 계단이 생긴다. "
+                 "yaml 에 smooth_tau_full_ms 를 넣으면 시정수 방식으로 바뀐다.",
+                 p_alpha_base_, p_alpha_delay_scale_, p_alpha_max_);
+    } else {
+        if (p_tau_window_sec_ > 0.0) {
+            ROS_INFO("[CorrectionAlgorithm] Filter1 = 시정수 방식 | "
+                     "tau 0 ms @ %.0f ms  →  %.0f ms @ %.0f ms | "
+                     "구동값 = 최근 %.1f s 의 p%.0f | dt 기준 = %s",
+                     p_delay_threshold_ms_, p_smooth_tau_full_ms_, p_delay_full_ms_,
+                     p_tau_window_sec_, p_tau_percentile_ * 100.0,
+                     p_use_stamp_dt_ ? "header.stamp" : "수신 시각");
+        } else {
+            ROS_WARN("[CorrectionAlgorithm] Filter1 = 시정수 방식 | 구동값 = **순시 지연**. "
+                     "지연 스파이크의 대부분이 단일 샘플이라 필터가 거의 동작하지 않는다. "
+                     "tau_window_sec > 0 을 권장.");
+        }
+    }
 
     if (p_enable_correction_ || p_enable_timeout_brake_) {
         ROS_WARN("[CorrectionAlgorithm] 제어 개입 활성 "
@@ -155,6 +182,19 @@ void CorrectionAlgorithm::onControlCmd(const tod_msgs::ControlCmd::ConstPtr& msg
 {
     const ros::Time now = ros::Time::now();
     const bool first = !have_last_cmd_;
+    // 평활화용 dt. 첫 명령이거나 두절 뒤 복귀면 0 을 넘겨 필터를 건너뛴다.
+    // 기본은 header.stamp 차이다 — 수신 시각은 네트워크 버스트 때문에
+    // 간격 비율이 2600 배까지 벌어져 alpha 가 0~1 을 오간다 (헤더 주석 참조).
+    const ros::Time stamp = msg->header.stamp;
+    double dt_sec = 0.0;
+    if (p_use_stamp_dt_ && !stamp.isZero() && !prev_stamp_.isZero()) {
+        dt_sec = (stamp - prev_stamp_).toSec();
+        if (dt_sec <= 0.0) dt_sec = 0.0;   // 순서 역전·중복이면 통과시킨다
+    } else if (!p_use_stamp_dt_ && !first && !prev_recv_.isZero()) {
+        dt_sec = (now - prev_recv_).toSec();
+    }
+    if (!stamp.isZero()) prev_stamp_ = stamp;
+    prev_recv_    = now;
     last_recv_    = now;
     last_cmd_     = *msg;
     have_last_cmd_ = true;
@@ -183,7 +223,7 @@ void CorrectionAlgorithm::onControlCmd(const tod_msgs::ControlCmd::ConstPtr& msg
 
     if (!p_enable_correction_) return;   // 관측 전용: 여기서 끝
 
-    const tod_msgs::ControlCmd smoothed  = applySmoothing(*msg, ctrl_ms);
+    const tod_msgs::ControlCmd smoothed  = applySmoothing(*msg, ctrl_ms, dt_sec);
     const tod_msgs::ControlCmd corrected = applySafetyEnvelope(smoothed, ctrl_ms);
     corrected_pub_.publish(corrected);
 
@@ -394,22 +434,68 @@ void CorrectionAlgorithm::writeCsv(const ros::Time& stamp, const ros::Time& recv
 
 // ── Filter 1: 지연 대응형 평활화 ─────────────────────────────────────────────
 
-tod_msgs::ControlCmd CorrectionAlgorithm::applySmoothing(
-    const tod_msgs::ControlCmd& raw, double delay_ms)
+double CorrectionAlgorithm::regimeDelayMs(double instant_ms) const
 {
-    // 임계 미만이면 통과. 상태만 최신 값으로 맞춰 다음 개입이 튀지 않게 한다.
-    if (!smoothed_.initialized || delay_ms < p_delay_threshold_ms_) {
+    if (p_tau_window_sec_ <= 0.0) return instant_ms;   // 순시값 (구 동작)
+    if (window_.empty())          return instant_ms;
+
+    const ros::Time now = ros::Time::now();
+    std::vector<double> w;
+    w.reserve(window_.size());
+    for (auto it = window_.rbegin(); it != window_.rend(); ++it) {
+        if ((now - it->recv).toSec() > p_tau_window_sec_) break;
+        w.push_back(it->raw_ms);
+    }
+    if (w.empty()) return instant_ms;
+    std::sort(w.begin(), w.end());
+    const size_t idx = static_cast<size_t>(
+        p_tau_percentile_ * static_cast<double>(w.size() - 1) + 0.5);
+    return w[std::min(idx, w.size() - 1)];
+}
+
+double CorrectionAlgorithm::smoothingTauMs(double delay_ms) const
+{
+    if (delay_ms <= p_delay_threshold_ms_) return 0.0;
+    const double span = p_delay_full_ms_ - p_delay_threshold_ms_;
+    if (span <= 0.0) return p_smooth_tau_full_ms_;      // 설정이 뒤집혀도 안전하게
+    const double f = std::clamp((delay_ms - p_delay_threshold_ms_) / span, 0.0, 1.0);
+    return p_smooth_tau_full_ms_ * f;
+}
+
+tod_msgs::ControlCmd CorrectionAlgorithm::applySmoothing(
+    const tod_msgs::ControlCmd& raw, double delay_ms, double dt_sec)
+{
+    // 개입하지 않는 경우의 공통 처리: 상태만 최신 값으로 맞춰 다음 개입이 튀지 않게 한다.
+    auto pass_through = [&]() -> tod_msgs::ControlCmd {
         smoothed_.steering_angle = raw.control.steering_angle;
         smoothed_.throttle       = static_cast<float>(raw.control.throttle);
         smoothed_.brake          = static_cast<float>(raw.control.brake);
         smoothed_.acceleration   = static_cast<double>(raw.acceleration);
         smoothed_.initialized    = true;
         return raw;
-    }
+    };
 
-    const double excess = delay_ms - p_delay_threshold_ms_;
-    const double alpha  = std::min(p_alpha_max_,
-                                   p_alpha_base_ + excess * p_alpha_delay_scale_);
+    if (!smoothed_.initialized) return pass_through();
+
+    double alpha = 0.0;
+
+    if (p_use_legacy_alpha_) {
+        // ── 구 방식: 고정 alpha. 샘플률에 의존하고 임계에서 계단이 생긴다 ──
+        if (delay_ms < p_delay_threshold_ms_) return pass_through();
+        const double excess = delay_ms - p_delay_threshold_ms_;
+        alpha = std::min(p_alpha_max_, p_alpha_base_ + excess * p_alpha_delay_scale_);
+    } else {
+        // ── 기본: 시정수 방식 ───────────────────────────────────────────
+        // tau 는 임계에서 0 으로 시작해 delay_full_ms 까지 선형으로 오른다.
+        // alpha 를 dt 로부터 계산하므로 발행 주기가 바뀌어도 시정수가 유지된다
+        // (100 Hz 와 20 Hz 에서 같은 alpha 는 시정수가 5 배 다르다).
+        const double tau_ms = smoothingTauMs(regimeDelayMs(delay_ms));
+        if (tau_ms <= 0.0 || dt_sec <= 0.0) return pass_through();
+
+        alpha = std::exp(-(dt_sec * 1000.0) / tau_ms);
+        // 공백이 길면 alpha 가 0 에 수렴해 자동으로 통과가 된다 — 낡은 상태를 붙들지 않는다.
+        if (alpha <= 1e-6) return pass_through();
+    }
 
     tod_msgs::ControlCmd out = raw;
 
@@ -429,7 +515,10 @@ tod_msgs::ControlCmd CorrectionAlgorithm::applySmoothing(
     out.acceleration           = static_cast<float>(smoothed_.acceleration);
 
     ROS_DEBUG_THROTTLE(1.0,
-        "[CorrectionAlgorithm] Smoothing | alpha=%.3f | delay=%.1f ms", alpha, delay_ms);
+        "[CorrectionAlgorithm] Smoothing | mode=%s alpha=%.3f tau=%.1f ms | delay=%.1f ms | dt=%.1f ms",
+        p_use_legacy_alpha_ ? "alpha" : "tau", alpha,
+        p_use_legacy_alpha_ ? 0.0 : smoothingTauMs(regimeDelayMs(delay_ms)),
+        delay_ms, dt_sec * 1000.0);
 
     return out;
 }

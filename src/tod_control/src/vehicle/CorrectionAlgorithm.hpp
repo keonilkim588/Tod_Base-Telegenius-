@@ -77,7 +77,24 @@ private:
                   double raw_ms, double ctrl_ms, bool stamp_missing);
 
     // ── 필터 ────────────────────────────────────────────────────────────────
-    tod_msgs::ControlCmd applySmoothing(const tod_msgs::ControlCmd& raw, double delay_ms);
+    /// dt_sec 는 직전 명령과의 실제 간격. 샘플률이 변해도 같은 시정수를 유지하려면
+    /// alpha 를 고정값이 아니라 dt 로부터 계산해야 한다.
+    tod_msgs::ControlCmd applySmoothing(const tod_msgs::ControlCmd& raw,
+                                        double delay_ms, double dt_sec);
+
+    /// 지연에 대응하는 평활화 시정수 [ms]. 임계에서 0 으로 시작해 선형으로 올라간다
+    /// (계단 없이 들어가므로 임계를 낮게 잡아도 경계에서 튀지 않는다).
+    double smoothingTauMs(double delay_ms) const;
+
+    /// tau 를 구동할 지연값. tau_window_sec > 0 이면 최근 구간의 백분위수를,
+    /// 0 이면 순시값을 돌려준다.
+    ///
+    /// 2026-10-22 실측: 50 ms 초과 구간의 87~90% 가 단일 샘플이다 (지속 p50 = 0 ms).
+    /// 순시 지연으로 tau 를 만들면 시정수가 쌓일 시간이 없어 필터가 사실상
+    /// 동작하지 않는다 (실차 녹화 재생에서 입출력 차이 평균 0.000 deg).
+    /// 구간 p95 는 "최근에 늦은 패킷이 얼마나 있었나" 를 나타내 링크 상태를
+    /// 반영하므로, 단일 패킷 스파이크에는 반응하지 않고 지속 열화에만 개입한다.
+    double regimeDelayMs(double instant_ms) const;
     tod_msgs::ControlCmd applySafetyEnvelope(tod_msgs::ControlCmd cmd, double delay_ms);
 
     // ── ROS ─────────────────────────────────────────────────────────────────
@@ -138,7 +155,30 @@ private:
     double p_emergency_decel_{-3.0};       // [m/s^2] Kona 하한
     bool   p_emergency_hold_steering_{true};
 
-    // Filter 1
+    // Filter 1 — 시정수 기반 (기본)
+    double p_delay_full_ms_{300.0};       // [ms] 이 지연에서 시정수가 최대
+    double p_smooth_tau_full_ms_{80.0};   // [ms] 최대 시정수
+    double p_tau_window_sec_{1.0};        // [s] tau 산출 구간. 0 이면 순시 지연 사용
+    double p_tau_percentile_{0.95};       // 그 구간에서 쓸 백분위수
+
+    /// dt 를 header.stamp 차이로 잴지(true), 수신 시각 차이로 잴지(false).
+    ///
+    /// 2026-10-22 실차 실측: 명령 도착 간격은 p05 0.01 / p50 0.11 / p95 34.7 ms 로
+    /// 비율이 2600 배다 — 메시지가 뭉쳐 도착했다 공백이 생기는 버스트 패턴.
+    /// alpha = exp(-dt/tau) 이므로 같은 tau 에서 alpha 가 0~1 을 오가고,
+    /// "붙잡았다 확 따라잡는" 동작이 생겨 조향 변화율이 오히려 증가했다
+    /// (실측 p95 33→69, 183→282 deg/s).
+    /// header.stamp 간격은 9.50 / 10.00 / 10.52 ms 로 비율 1.1 배다 —
+    /// Operator 가 100 Hz 로 균일 발행하기 때문이다. 상수 클럭 오프셋은
+    /// 차분에 영향을 주지 않으므로 클럭 오차에도 강건하다.
+    bool   p_use_stamp_dt_{true};
+    ros::Time prev_stamp_;                // stamp 기준 dt 계산용
+    ros::Time prev_recv_;                 // dt 계산용 직전 수신 시각
+
+    // Filter 1 — 구 alpha 방식 (하위호환). yaml 에 smooth_tau_full_ms 가 없고
+    // alpha_base 가 있으면 이 경로를 쓴다. 고정 alpha 라 샘플률에 의존하며
+    // 임계 경계에서 alpha_base 만큼 계단이 생긴다.
+    bool   p_use_legacy_alpha_{false};
     double p_alpha_base_{0.4};
     double p_alpha_delay_scale_{0.001};
     double p_alpha_max_{0.85};
