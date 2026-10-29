@@ -16,11 +16,11 @@
            예) roslaunch tod_launch vehicle.launch enable_correction:=true -->
     <arg name="enable_correction" default="false"/>
 
-    <!-- 명령 두절 워치독 (kona_control_probe). 기본 false — 평소 기동은 기존과 동일.
-         true 면 명령이 cmd_watchdog_timeout_sec 동안 끊길 때 조향은 유지한 채
-         감속 지령을 넣는다. 상류 어느 노드가 죽든(수신기·보정·중재) 한 자리에서 막힌다.
-         예) roslaunch tod_launch vehicle.launch cmd_watchdog_enabled:=true -->
-    <arg name="cmd_watchdog_enabled" default="false"/>
+    <!-- 명령 두절 워치독 (kona_control_probe). 2026-10-29 T4 검증 후 기본 켜짐.
+         명령이 cmd_watchdog_timeout_sec 동안 끊기면 조향은 유지한 채 감속 지령을
+         넣는다. 상류 어느 노드가 죽든(수신기·보정·중재) 한 자리에서 막힌다.
+         끄려면 roslaunch tod_launch vehicle.launch cmd_watchdog_enabled:=false -->
+    <arg name="cmd_watchdog_enabled" default="true"/>
 
 
 
