@@ -3,6 +3,7 @@
 #include <ros/ros.h>
 #include <std_msgs/Header.h>
 #include <std_msgs/String.h>
+#include <std_msgs/Bool.h>
 #include <sensor_msgs/NavSatFix.h>
 #include <geometry_msgs/QuaternionStamped.h>
 #include <tf/transform_datatypes.h>
@@ -150,6 +151,21 @@ private:
   double gear_lock_speed_{0.3};      // 주행 판정 임계 [m/s]
   int    gear_lock_confirm_{5};      // 연속 확인 주기 수 (30 Hz 에서 약 167 ms)
   int    moving_streak_{0};
+
+  // ── 명령 두절 워치독 ────────────────────────────────────────────────
+  // 기어 가드와 같은 이유로 여기에 둔다: CAN 직전은 자율·TOD·레거시가 모두
+  // 합류하는 유일한 관문이라, 상류 어느 노드가 죽든 한 자리에서 막힌다.
+  // 상류에 두면 그 노드 자신이 죽는 경우를 못 막는다.
+  //
+  // 이것이 없으면 명령이 끊겨도 control_ 에 남은 마지막 조향·가감속을
+  // 50 Hz 로 영원히 계속 내보낸다. 2026-10-15 실측: 보정 노드를 죽였을 때
+  // respawn 까지 0.9 초, 그 동안 마지막 명령이 CAN 으로 약 45 회 전송됐다.
+  bool      wd_enabled_{false};      // 기본 꺼짐 — 벤치 검증 후 켠다
+  double    wd_timeout_sec_{0.3};    // [s] 미수신 허용 시간
+  double    wd_decel_{-3.0};         // [m/s^2] 두절 시 종방향 지령 (clamp 하한)
+  ros::Time last_cmd_time_;          // 마지막 ControlCmd 수신 시각 (mtx_ 보호)
+  bool      wd_tripped_{false};      // 상태 전이 로깅용
+  ros::Publisher pub_wd_;            // ~cmd_watchdog_tripped (Bool, latched)
 
   ros::Subscriber sub_steer_;
   ros::Subscriber sub_acc_;

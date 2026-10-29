@@ -35,6 +35,16 @@ KonaControlProbeNode::KonaControlProbeNode(ros::NodeHandle& nh, ros::NodeHandle&
   cache_.vehicle_id   = vehicle_id_;
   cache_.vehicle_type = vehicle_type_;
 
+  // 명령 두절 워치독 params
+  wd_enabled_     = pnh_.param("cmd_watchdog_enabled", false);
+  wd_timeout_sec_ = pnh_.param("cmd_watchdog_timeout_sec", 0.3);
+  wd_decel_       = pnh_.param("cmd_watchdog_decel_mps2", -3.0);
+  if (wd_decel_ > 0.0) {
+    ROS_WARN("%s: cmd_watchdog_decel_mps2(%.2f) 가 양수다 — 감속이 아니라 가속 지령이 된다. "
+             "0 으로 바꾼다.", ros::this_node::getName().c_str(), wd_decel_);
+    wd_decel_ = 0.0;
+  }
+
   // Speed governor params
   gov_param_.enabled   = pnh_.param("gov_enabled", true);
   gov_param_.v_max_mps = pnh_.param("gov_vmax_mps", 16.7);
@@ -71,6 +81,17 @@ KonaControlProbeNode::KonaControlProbeNode(ros::NodeHandle& nh, ros::NodeHandle&
 
   // -------- timer --------
   const double period = 1.0 / std::max(1.0, loop_rate_hz_);
+  pub_wd_ = pnh_.advertise<std_msgs::Bool>("cmd_watchdog_tripped", 1, true);
+  { std_msgs::Bool b; b.data = false; pub_wd_.publish(b); }   // 구독자가 정의된 값을 보게
+
+  if (wd_enabled_) {
+    ROS_WARN("%s: 명령 두절 워치독 활성 — 임계 %.2f s, 두절 시 %.2f m/s^2 지령 (조향은 유지)",
+             ros::this_node::getName().c_str(), wd_timeout_sec_, wd_decel_);
+  } else {
+    ROS_WARN("%s: 명령 두절 워치독 **비활성** — 명령이 끊겨도 마지막 값을 계속 CAN 으로 보낸다. "
+             "cmd_watchdog_enabled:=true 로 켤 것.", ros::this_node::getName().c_str());
+  }
+
   timer_ = nh_.createTimer(ros::Duration(period), &KonaControlProbeNode::onTimer, this);
 
   ROS_INFO_STREAM("kona_control_probe_node up"
@@ -85,6 +106,8 @@ KonaControlProbeNode::KonaControlProbeNode(ros::NodeHandle& nh, ros::NodeHandle&
 void KonaControlProbeNode::onControlCmd(const tod_msgs::ControlCmd::ConstPtr& m) {
   if (!m) return;
   std::lock_guard<std::mutex> lk(mtx_);
+  last_cmd_time_ = ros::Time::now();   // 워치독 기준. 메시지 stamp 가 아니라 수신 시각이다
+                                       // (상류 클럭이 틀려도 두절 판정은 영향받지 않아야 한다)
   control_.target_steer_angle = static_cast<int>(m->control.steering_angle);
   control_.steering_angle_velocity = static_cast<int>(m->control.steering_angle_velocity);
   control_.target_indicator   = m->indicator.data;
@@ -177,10 +200,12 @@ void KonaControlProbeNode::onHeading(const geometry_msgs::QuaternionStamped::Con
 void KonaControlProbeNode::onTimer(const ros::TimerEvent&) {
   DirectControlOutput ctrl;
   ProbeVehicleDataCache c;
+  ros::Time last_cmd;
   {
     std::lock_guard<std::mutex> lk(mtx_);
-    ctrl = control_;
-    c    = cache_;
+    ctrl     = control_;
+    c        = cache_;
+    last_cmd = last_cmd_time_;
   }
 
   // CAN 진입 직전: 2차 속도 상한 거버너 적용
@@ -190,6 +215,39 @@ void KonaControlProbeNode::onTimer(const ros::TimerEvent&) {
   const double a_in    = static_cast<double>(ctrl.target_acceleration);
   const double a_safe  = governor_.apply(a_in, v_meas);
   ctrl.target_acceleration = static_cast<float>(a_safe);
+
+  // ── 명령 두절 워치독 ────────────────────────────────────────────
+  // 거버너 뒤에 둔다. 거버너가 감속 지령을 다시 깎으면 안 되기 때문이다.
+  // 기어 가드 앞에 둬서, 두절 중에도 주행 중 변속 금지가 그대로 적용되게 한다.
+  //
+  // 조향은 손대지 않는다 — 주행 중 조향을 0 으로 꺾으면 급직진이 되어
+  // 오히려 위험하다. 마지막 조향을 유지한 채 감속시킨다.
+  // 기준 시각은 메시지 stamp 가 아니라 수신 시각이다. 상류 클럭이 틀려도
+  // 두절 판정은 영향받으면 안 된다.
+  {
+    const double cmd_age = last_cmd.isZero()
+                             ? 0.0 : (ros::Time::now() - last_cmd).toSec();
+    // 한 번도 못 받았으면 발동하지 않는다 (기동 직후 TOD 연결 전 오동작 방지)
+    const bool stale = wd_enabled_ && !last_cmd.isZero() && cmd_age > wd_timeout_sec_;
+
+    if (stale) {
+      ctrl.target_acceleration = static_cast<float>(wd_decel_);
+      if (!wd_tripped_) {
+        wd_tripped_ = true;
+        ROS_ERROR("%s: 명령 두절 %.2f s (임계 %.2f s) — %.2f m/s^2 감속 지령. 조향 %d deg 유지.",
+                  ros::this_node::getName().c_str(), cmd_age, wd_timeout_sec_,
+                  wd_decel_, ctrl.target_steer_angle);
+        std_msgs::Bool b; b.data = true; pub_wd_.publish(b);
+      }
+      ROS_WARN_THROTTLE(1.0, "%s: 명령 두절 지속 %.2f s — 감속 지령 중",
+                        ros::this_node::getName().c_str(), cmd_age);
+    } else if (wd_tripped_) {
+      wd_tripped_ = false;
+      ROS_WARN("%s: 명령 수신 복구 (공백 %.2f s) — 워치독 해제",
+               ros::this_node::getName().c_str(), cmd_age);
+      std_msgs::Bool b; b.data = false; pub_wd_.publish(b);
+    }
+  }
 
   // ── 주행 중 변속 금지 ───────────────────────────────────────────
   // ★ 기준은 "차량이 실제로 물고 있는 기어"(gear_report.gear_current) 다.
