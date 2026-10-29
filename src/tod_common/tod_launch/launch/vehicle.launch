@@ -5,6 +5,25 @@
     <arg name="vehicleType" default="4"/>
     <arg name="isVehicle" default="true"/>
 
+    <!-- 지연 보상 적용 여부 (tod_control/CorrectionAlgorithm).
+         기본 false — 평소 기동은 기존과 완전히 동일하다.
+         계측(지연 측정·진단 토픽)은 이 인자와 무관하게 항상 동작한다.
+         true 로 주면 CorrectionAlgorithm 이 제어 경로에 직렬로 들어간다:
+           ControlCommandReceiver → control_cmd_raw → CorrectionAlgorithm
+                                  → control_cmd_data → mode_manager (하류 무수정)
+         ★ 이 노드가 죽으면 control_cmd_data 가 끊기고, kona_control_probe 에
+           워치독이 없어 마지막 명령이 CAN 으로 유지된다. 시험 중에만 켤 것.
+           예) roslaunch tod_launch vehicle.launch enable_correction:=true -->
+    <arg name="enable_correction" default="false"/>
+
+    <!-- 명령 두절 워치독 (kona_control_probe). 기본 false — 평소 기동은 기존과 동일.
+         true 면 명령이 cmd_watchdog_timeout_sec 동안 끊길 때 조향은 유지한 채
+         감속 지령을 넣는다. 상류 어느 노드가 죽든(수신기·보정·중재) 한 자리에서 막힌다.
+         예) roslaunch tod_launch vehicle.launch cmd_watchdog_enabled:=true -->
+    <arg name="cmd_watchdog_enabled" default="false"/>
+
+
+
     <!-- Common -->
     <include file="$(find tod_manager)/launch/tod_manager.launch">
         <arg name="isVehicle" value="$(arg isVehicle)"/>
@@ -17,13 +36,15 @@
         <arg name="isVehicle"         value="$(arg isVehicle)"/>
         <!-- mode_manager 출력을 kona_control_probe 입력으로 연결 -->
         <arg name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
+        <arg name="cmd_watchdog_enabled" value="$(arg cmd_watchdog_enabled)"/>
     </include>
 
     <!-- 자율주행 패키지 -->
     <include file="$(find tod_autonomous)/launch/tod_autonomous.launch"/>
 
     <include file="$(find tod_control)/launch/tod_control.launch">
-        <arg name="isVehicle" value="$(arg isVehicle)"/>
+        <arg name="isVehicle"         value="$(arg isVehicle)"/>
+        <arg name="enable_correction" value="$(arg enable_correction)"/>
     </include>
 
     <include file="$(find tod_stream)/launch/tod_stream.launch">

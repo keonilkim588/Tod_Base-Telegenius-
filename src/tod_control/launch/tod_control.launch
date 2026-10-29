@@ -6,6 +6,30 @@
     <!-- 통신 지연 계측 노드(CorrectionAlgorithm). 기본 켜짐 — 관측 전용이라
          제어 경로에 영향이 없다. 문제 격리 시 false 로 끈다. -->
     <arg name="use_delay_monitor" default="true"/>
+
+    <!-- 보정 적용 여부. tod_control 안에서만 배선을 바꾸는 방식이라
+         자율주행 패키지(tod_autonomous)는 건드리지 않는다.
+
+           false : ControlCommandReceiver 가 control_cmd_data 를 직접 발행하고
+                   CorrectionAlgorithm 은 옆에서 관측만 한다 (기존 동작)
+
+           true  : ControlCommandReceiver → control_cmd_raw
+                   CorrectionAlgorithm    → control_cmd_data  (이름을 인계받는다)
+                   하류(mode_manager·stream·tod_manager)는 읽던 토픽 그대로다.
+
+         ★ true 로 켜면 제어 경로에 직렬로 들어간다. 이 노드가 죽으면
+           control_cmd_data 가 끊기고, kona_control_probe 에 워치독이 없어
+           마지막 명령이 CAN 으로 유지된다. respawn 은 약 1 초 공백이 있다.
+         ★ 되돌리기는 이 인자 하나만 false 로 바꾸면 된다. -->
+    <arg name="enable_correction" default="false"/>
+
+    <!-- 위 인자에 따라 실제 토픽 이름을 고정한다.
+         $(eval) 은 true/false 인자를 파이썬 bool 로 바꿔 넘겨서
+         문자열 비교가 항상 빗나간다. if/unless 는 그 변환이 정식 동작이라 안전하다. -->
+    <arg name="cmd_in"  value="/Vehicle/Control/control_cmd_raw"       if="$(arg enable_correction)"/>
+    <arg name="cmd_in"  value="/Vehicle/Control/control_cmd_data"  unless="$(arg enable_correction)"/>
+    <arg name="cmd_out" value="/Vehicle/Control/control_cmd_data"      if="$(arg enable_correction)"/>
+    <arg name="cmd_out" value="/Vehicle/Control/control_cmd_corrected" unless="$(arg enable_correction)"/>
     <arg name="vehicleID" default="kona"/> 
     <param name="/vehicleID" type="string" value="$(arg vehicleID)" />
 
@@ -61,7 +85,9 @@
     <group ns="Vehicle/Control" if="$(eval isVehicle)">
         <!-- 1. MQTT → ROS: 조작자 명령 수신 -->
         <node name="ControlCommandReceiver" pkg="tod_control" type="ControlCmdReceiver" output="screen" respawn="true">
-            <remap from="control_cmd_data" to="/Vehicle/Control/control_cmd_data"/>
+            <!-- enable_correction 이면 control_cmd_raw 로 내보내고,
+                 CorrectionAlgorithm 이 control_cmd_data 라는 이름을 이어받는다. -->
+            <remap from="control_cmd_data" to="$(arg cmd_in)"/>
             <remap from="distance"        to="/vehicle/distance"/>
         </node>
 
@@ -79,22 +105,29 @@
              ★ 기본은 관측 전용이다 (enable_correction=false).
                ControlCmd 를 일절 발행하지 않으므로 제어 경로에 영향이 없다.
 
-             ★ 제어 개입을 켤 때 (enable_correction:=true)
-               출력은 control_cmd_corrected 이며 control_cmd_final 이 아니다.
-               control_cmd_final 은 mode_manager_node 가 발행하는 토픽이라
-               여기에 두 번째 발행자를 붙이면
+             ★ 제어 개입 (enable_correction:=true) — 토픽 이름 인계 방식
+               control_cmd_final 에 직접 발행하면 절대 안 된다. 그 토픽은
+               mode_manager_node 가 발행하며, 발행자가 둘이 되면
                  · TOD 모드      : 원본과 보정본이 번갈아 나가 보정이 반쯤 무효
                  · 자율주행 모드 : mode_manager 중재를 우회해 TOD 명령이 차량에 도달
-               가 된다. 직렬로 끼우려면 mode_manager 의 입력을 바꿔야 한다:
-                 waypoint_autonomous.launch 의
-                   <arg name="tod_cmd_topic" default="/Vehicle/Control/control_cmd_data"/>
-                 를 /Vehicle/Control/control_cmd_corrected 로 변경.
+               이 된다. 그래서 여기서는 대신 control_cmd_data 라는 이름을
+               이어받아 직렬로 들어간다 (위 enable_correction 주석 참조).
+               하류 노드와 tod_autonomous 패키지는 수정하지 않는다.
+
+               하류 소비자 전수 (2026-09-29 확인):
+                 mode_manager_node   중재 → control_cmd_final   ← 보정 대상
+                 stream_client ×3    flag 만 사용               ← 무영향
+                 tod_manager         표시·기록용                ← 표시값이 보정본이 됨
+               필터는 steering_angle·throttle·brake·acceleration 만 바꾸고
+               헤더·기어·방향지시등·flag 는 원본 그대로 통과시킨다.
              ═══════════════════════════════════════════════════════════════ -->
         <node name="CorrectionAlgorithm" pkg="tod_control" type="CorrectionAlgorithm"
               output="screen" respawn="true" if="$(arg use_delay_monitor)">
             <rosparam file="$(find tod_control)/config/correction_params.yaml" command="load"/>
-            <remap from="control_cmd_data"      to="/Vehicle/Control/control_cmd_data"/>
-            <remap from="control_cmd_corrected" to="/Vehicle/Control/control_cmd_corrected"/>
+            <!-- yaml 보다 뒤에 두어야 인자가 이긴다 -->
+            <param name="enable_correction" value="$(arg enable_correction)"/>
+            <remap from="control_cmd_data"      to="$(arg cmd_in)"/>
+            <remap from="control_cmd_corrected" to="$(arg cmd_out)"/>
             <remap from="probe_vehicle_data"    to="/Vehicle/kona/interface/probe_vehicle_data"/>
         </node>
     </group>
