@@ -126,6 +126,15 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
         }
     }
 
+    if (p_enable_timeout_brake_) {
+        // probe 워치독(kona_control_probe 의 cmd_watchdog_*)이 이 기능의
+        // 상위 집합이다 — 이 노드 자신이 죽는 경우까지 덮는다. 둘 다 켜면
+        // 제동 권한이 두 군데가 되어 거동을 예측하기 어려워진다.
+        ROS_WARN("[CorrectionAlgorithm] enable_timeout_brake 가 켜져 있다. "
+                 "probe 워치독(cmd_watchdog_enabled)과 중복이며 그쪽이 상위 집합이다 "
+                 "(이 노드가 죽는 경우까지 덮는다). 둘 중 하나만 쓸 것.");
+    }
+
     if (p_enable_correction_ || p_enable_timeout_brake_) {
         ROS_WARN("[CorrectionAlgorithm] 제어 개입 활성 "
                  "(correction=%s, timeout_brake=%s) → %s 로 발행. "

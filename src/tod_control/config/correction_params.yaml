@@ -45,6 +45,12 @@ log_csv_path: ""
 enable_correction: false
 
 # 명령 두절 시 비상 감속 발행. false 면 경고 + ~comm_ok=false 만.
+#
+# ★ 켜지 말 것을 권한다. kona_control_probe 의 cmd_watchdog_* 가 이 기능의
+#   상위 집합이다 — 이 노드 자신이 죽는 경우까지 덮지만, 여기 것은 노드가
+#   살아 있어야만 동작하므로 노드 사망 시나리오를 막지 못한다.
+#   둘 다 켜면 제동 권한이 두 군데가 되어 거동 예측이 어려워진다.
+#   켜져 있으면 기동 시 ROS_WARN 으로 경고한다.
 enable_timeout_brake: false
 
 # [s] 이 시간 동안 명령 미수신 시 두절로 판정

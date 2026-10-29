@@ -37,11 +37,15 @@
        임계별 오동작 횟수 / 최장 제동:
          0.3 s → 3건 / 112~120 ms   ← 분당 약 1회. 체감될 수준
          0.4 s → 3건 /  12~ 20 ms
-         0.5 s → 0건                 ← 채택 (관측 최대 420 ms 대비 여유 80 ms)
+         0.5 s → 0건  (관측 최대 420 ms 대비 여유 80 ms)
+         0.6 s → 0건                 ← 채택
+       2026-10-22 추가 주행 4회에서 오동작 0건으로 확인했으나, 그중
+       지연 max 가 497.3 ms 로 임계 500 ms 에 3 ms 차이였다. 여유가 없어
+       0.6 s 로 올린다. respawn 공백 0.9 s 는 여전히 덮는다(0.3 s 제동).
        420 ms 간격은 지연 스파이크(max 443 ms)와 같은 사건이다 — 링크가
        실제로 그만큼 멈춘다(TCP 재전송 추정). 한 세션 기준이므로 주행 시
        ~cmd_watchdog_tripped 를 관찰해 재확인할 것. -->
-  <arg name="cmd_watchdog_timeout_sec" default="0.5"/>
+  <arg name="cmd_watchdog_timeout_sec" default="0.6"/>
   <arg name="cmd_watchdog_decel_mps2"  default="-3.0"/>
 
   <arg name="gov_enabled"   default="true"/>
