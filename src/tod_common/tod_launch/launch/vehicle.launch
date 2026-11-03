@@ -22,6 +22,13 @@
          끄려면 roslaunch tod_launch vehicle.launch cmd_watchdog_enabled:=false -->
     <arg name="cmd_watchdog_enabled" default="true"/>
 
+    <!-- 속도 상한 [m/s]. kona_control_probe 의 거버너가 이 속도 부근부터
+         양(+) 가속을 막는다. 제동은 걸지 않으므로 설정값을 넘어선다.
+         2026-10-29 실측: 3 m/s 설정에서 최대 12.5 km/h (1.16 배).
+         올릴 때는 단계마다 실측 최대값을 확인할 것.
+           예) roslaunch tod_launch vehicle.launch gov_vmax_mps:=3.5 -->
+    <arg name="gov_vmax_mps" default="3"/>
+
 
 
     <!-- Common -->
@@ -37,6 +44,7 @@
         <!-- mode_manager 출력을 kona_control_probe 입력으로 연결 -->
         <arg name="control_cmd_topic" value="/Vehicle/Control/control_cmd_final"/>
         <arg name="cmd_watchdog_enabled" value="$(arg cmd_watchdog_enabled)"/>
+        <arg name="gov_vmax_mps"         value="$(arg gov_vmax_mps)"/>
     </include>
 
     <!-- 자율주행 패키지 -->

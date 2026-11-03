@@ -55,7 +55,8 @@
   <arg name="cmd_watchdog_decel_mps2"  default="-3.0"/>
 
   <arg name="gov_enabled"   default="true"/>
-  <arg name="gov_vmax_mps"  default="3"/>   <!-- ≈60 km/h -->
+  <arg name="gov_vmax_mps"  default="3"/>   <!-- 3 m/s = 10.8 km/h. 실측 최대 12.5 km/h — 거버너는 양(+) 가속만 막고
+                                                 제동은 걸지 않아 설정값을 넘어선다 -->
   <arg name="gov_hyst_mps"  default="0.7"/>
   <arg name="gov_Kp"        default="1.5"/>
   <arg name="gov_a_min"     default="-3.0"/>
