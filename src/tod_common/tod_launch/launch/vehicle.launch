@@ -36,6 +36,11 @@
     <arg name="delay_full_ms"         default="80.0"/>
     <arg name="smooth_tau_full_ms"    default="120.0"/>
 
+    <!-- 명령 두절 주입 (워치독 시험 전용, tod_control.launch 주석 참조).
+         기본 false — 주지 않으면 서비스 자체가 생기지 않는다. -->
+    <arg name="allow_dropout_injection" default="false"/>
+    <arg name="dropout_sec"             default="3.0"/>
+
 
 
     <!-- Common -->
@@ -64,6 +69,8 @@
         <arg name="delay_threshold_ms"    value="$(arg delay_threshold_ms)"/>
         <arg name="delay_full_ms"         value="$(arg delay_full_ms)"/>
         <arg name="smooth_tau_full_ms"    value="$(arg smooth_tau_full_ms)"/>
+        <arg name="allow_dropout_injection" value="$(arg allow_dropout_injection)"/>
+        <arg name="dropout_sec"             value="$(arg dropout_sec)"/>
     </include>
 
     <include file="$(find tod_stream)/launch/tod_stream.launch">

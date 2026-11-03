@@ -9,6 +9,7 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   sensor_msgs
   std_msgs
+  std_srvs
   tod_msgs
   tod_core
   tod_network
@@ -50,7 +51,7 @@ find_package(Threads REQUIRED)
 
 # 이 패키지는 자체 msg/srv를 만들지 않으므로 generate_messages() 호출/관련 의존 제거
 catkin_package(
-  CATKIN_DEPENDS roscpp std_msgs sensor_msgs tod_msgs tod_network tod_helper
+  CATKIN_DEPENDS roscpp std_msgs std_srvs sensor_msgs tod_msgs tod_network tod_helper
 )
 
 include_directories(

@@ -38,6 +38,22 @@
            예) roslaunch tod_launch vehicle.launch enable_correction:=true \
                         filter_param_override:=true -->
     <arg name="filter_param_override" default="false"/>
+
+    <!-- 명령 두절 주입 (워치독 시험 전용). 기본 false.
+         true 로 주면 ControlCommandReceiver 에 서비스가 하나 생기고,
+         호출하는 동안 수신한 명령을 버린다. mode_manager 는 콜백에서만
+         발행하므로 control_cmd_final 이 즉시 멈추고, 하류(probe·워치독)가
+         보는 조건은 랜선을 뽑은 것과 같다.
+
+         ★ 제어 경로에서 명령을 버리는 기능이다. 이 인자를 주지 않으면
+           서비스도 타이머도 만들어지지 않아 호출할 수단 자체가 없다.
+         ★ 주입 중에는 원격 조작이 끊긴다. 지속시간은 [0.2, 10.0] s 로
+           제한되고 자동 만료되며, data:false 로 즉시 취소할 수 있다.
+         ★ MQTT 재연결과 셀룰러 링크 복구는 이 방식으로 시험되지 않는다.
+           물리 차단 시험을 완전히 대체하지는 못한다.
+           예) roslaunch tod_launch vehicle.launch allow_dropout_injection:=true -->
+    <arg name="allow_dropout_injection" default="false"/>
+    <arg name="dropout_sec"             default="3.0"/>
     <arg name="delay_threshold_ms"    default="10.0"/>
     <arg name="delay_full_ms"         default="80.0"/>
     <arg name="smooth_tau_full_ms"    default="120.0"/>
@@ -108,6 +124,8 @@
                  CorrectionAlgorithm 이 control_cmd_data 라는 이름을 이어받는다. -->
             <remap from="control_cmd_data" to="$(arg cmd_in)"/>
             <remap from="distance"        to="/vehicle/distance"/>
+            <param name="allow_dropout_injection" value="$(arg allow_dropout_injection)"/>
+            <param name="dropout_sec"             value="$(arg dropout_sec)"/>
         </node>
 
         <!-- ══ 2. 통신 지연 계측 (CorrectionAlgorithm) ═══════════════════════

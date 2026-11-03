@@ -8,6 +8,8 @@
 
 #include "ros/ros.h"
 #include "std_msgs/UInt16.h"
+#include "std_msgs/Bool.h"
+#include "std_srvs/SetBool.h"
 
 #include "IpAddrValidityChecker.h"
 #include "IPv4ValidityChecker.h"
@@ -34,7 +36,8 @@ public:
     ControlCmdReceiver& operator=(ControlCmdReceiver&&) = delete;
 
     // /Vehicle/Manager/status_msg 구독 등록 + 퍼블리셔 초기화
-    void start(ros::NodeHandle& nh);
+    // pnh 는 파라미터와 두절 주입 서비스에 쓴다.
+    void start(ros::NodeHandle& nh, ros::NodeHandle& pnh);
 
     // (호환용) 브로커 제어 API
     bool check_ip_addr_validity(const std::string& ip_addr);
@@ -65,6 +68,19 @@ private:
     void set_rosthread_msg_operator_part(const tod_msgs::ControlCmd& msg);
     void change_tod_status_msg_if_disconnected(bool disconnection_detected);
 
+    // ── 명령 두절 주입 (시험 전용) ──────────────────────────────────────
+    /// 워치독 시험을 위해 수신한 명령을 일정 시간 버린다. 물리적으로 랜선을
+    /// 뽑는 것과 하류가 보는 조건이 같다 — mode_manager 는 콜백에서만
+    /// 발행하므로 여기서 멈추면 control_cmd_final 이 즉시 멈춘다.
+    ///
+    /// ★ 제어 경로에서 명령을 버리는 코드다. allow_dropout_injection 을
+    ///   명시하지 않으면 서비스도 타이머도 만들지 않는다. 기본 동작은
+    ///   이 기능이 없을 때와 바이트 단위로 같다.
+    bool on_inject_dropout(std_srvs::SetBool::Request&  req,
+                           std_srvs::SetBool::Response& res);
+    void on_dropout_timer(const ros::TimerEvent&);
+    void end_dropout(const char* reason);
+
 private:
     // --- ROS ---
     ros::Subscriber status_sub_;           // /Vehicle/Manager/status_msg
@@ -83,6 +99,17 @@ private:
 
     // --- 최근 수신 ControlCmd (타임스탬프 업데이트용)
     tod_msgs::ControlCmd its_control_cmd_msg;
+
+    // --- 명령 두절 주입 (시험 전용. 기본 비활성) ---
+    ros::ServiceServer dropout_srv_;
+    ros::Publisher     dropout_pub_;       // ~dropout_active (Bool). 기록에 창을 남긴다
+    ros::Timer         dropout_timer_;
+    /// MQTT 수신 스레드가 읽고 ROS 스레드가 쓴다. 그래서 atomic 이다.
+    std::atomic<bool>  drop_active_{false};
+    /// 만료 시각. 서비스·타이머 콜백 모두 ROS 스레드라 직렬화된다.
+    ros::Time          drop_until_;
+    bool               p_allow_injection_{false};
+    double             p_dropout_sec_{3.0};
 
     // --- GPS 상태 (운용자/차량) ---
     float  oper_lat{0.0f};

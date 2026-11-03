@@ -3,6 +3,7 @@
 #include <ros/serialization.h>
 #include <ros/time.h>
 #include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <iostream>
@@ -15,7 +16,7 @@ ControlCmdReceiver::ControlCmdReceiver()
 }
 
 // --------------- public API ---------------
-void ControlCmdReceiver::start(ros::NodeHandle& nh)
+void ControlCmdReceiver::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
 {
     // 퍼블리셔 (필요시 pnh.param으로 파라미터화 가능)
     control_cmd_pub_ = nh.advertise<tod_msgs::ControlCmd>("control_cmd_data", 10);
@@ -26,6 +27,89 @@ void ControlCmdReceiver::start(ros::NodeHandle& nh)
                                &ControlCmdReceiver::on_status_msg, this);
 
     ROS_INFO("[ControlCmdReceiver] Started. Subscribed to /Vehicle/Manager/status_msg");
+
+    // ── 명령 두절 주입 (시험 전용) ──────────────────────────────────────
+    // 인자를 명시하지 않으면 서비스도 타이머도 만들지 않는다. 호출할 수단
+    // 자체가 없으므로 평상시 기동은 이 기능이 없을 때와 완전히 같다.
+    pnh.param("allow_dropout_injection", p_allow_injection_, p_allow_injection_);
+    pnh.param("dropout_sec",             p_dropout_sec_,     p_dropout_sec_);
+    if (!p_allow_injection_) return;
+
+    // 상한을 두는 이유: 이 기능이 켜진 동안은 원격 조작이 끊긴 상태다.
+    // 취소를 못 하는 상황이 와도 묶이는 시간이 정해져 있어야 한다.
+    constexpr double kMaxDropoutSec = 10.0;
+    constexpr double kMinDropoutSec = 0.2;
+    if (p_dropout_sec_ > kMaxDropoutSec || p_dropout_sec_ < kMinDropoutSec) {
+        ROS_WARN("[ControlCmdReceiver] dropout_sec=%.2f 는 범위 밖이다 — [%.1f, %.1f] 로 제한한다.",
+                 p_dropout_sec_, kMinDropoutSec, kMaxDropoutSec);
+        p_dropout_sec_ = std::min(std::max(p_dropout_sec_, kMinDropoutSec), kMaxDropoutSec);
+    }
+
+    dropout_srv_   = pnh.advertiseService("inject_dropout",
+                                          &ControlCmdReceiver::on_inject_dropout, this);
+    dropout_pub_   = pnh.advertise<std_msgs::Bool>("dropout_active", 10);
+    dropout_timer_ = nh.createTimer(ros::Duration(0.1),
+                                    &ControlCmdReceiver::on_dropout_timer, this);
+
+    ROS_WARN("[ControlCmdReceiver] ★ 명령 두절 주입이 **무장**되었다 (시험 전용, %.2f s).\n"
+             "    시작: rosservice call %s/inject_dropout \"data: true\"\n"
+             "    취소: rosservice call %s/inject_dropout \"data: false\"\n"
+             "    주입 중에는 수신한 명령을 버린다 — 원격 조작이 끊긴다.",
+             p_dropout_sec_, pnh.getNamespace().c_str(), pnh.getNamespace().c_str());
+}
+
+// ── 명령 두절 주입 ──────────────────────────────────────────────────────
+bool ControlCmdReceiver::on_inject_dropout(std_srvs::SetBool::Request&  req,
+                                           std_srvs::SetBool::Response& res)
+{
+    if (!req.data) {
+        if (drop_active_.load(std::memory_order_relaxed)) {
+            end_dropout("취소 요청");
+            res.message = "두절 주입을 취소했다.";
+        } else {
+            res.message = "주입 중이 아니다.";
+        }
+        res.success = true;
+        return true;
+    }
+
+    if (drop_active_.load(std::memory_order_relaxed)) {
+        res.success = false;
+        res.message = "이미 주입 중이다. 먼저 취소할 것.";
+        return true;
+    }
+
+    const ros::Time now = ros::Time::now();
+    drop_until_ = now + ros::Duration(p_dropout_sec_);
+    drop_active_.store(true, std::memory_order_relaxed);
+    ROS_WARN("[ControlCmdReceiver] ★ 명령 두절 주입 시작 — %.2f s 동안 수신 명령을 버린다 "
+             "(만료 %.3f). 하류는 상류가 끊긴 것과 같은 조건을 본다.",
+             p_dropout_sec_, drop_until_.toSec());
+    res.success = true;
+    res.message = "두절 주입을 시작했다.";
+    return true;
+}
+
+void ControlCmdReceiver::end_dropout(const char* reason)
+{
+    drop_active_.store(false, std::memory_order_relaxed);
+    ROS_WARN("[ControlCmdReceiver] 명령 두절 주입 종료 (%s) — 명령 통과를 재개한다.", reason);
+}
+
+void ControlCmdReceiver::on_dropout_timer(const ros::TimerEvent&)
+{
+    const bool active = drop_active_.load(std::memory_order_relaxed);
+    if (active && ros::Time::now() >= drop_until_) {
+        end_dropout("시간 만료");
+    }
+    // 창을 기록에 남긴다. 10/29 시험에서는 명령 공백에서 역추정해야 했다.
+    std_msgs::Bool m;
+    m.data = drop_active_.load(std::memory_order_relaxed);
+    if (dropout_pub_) dropout_pub_.publish(m);
+    if (m.data) {
+        ROS_WARN_THROTTLE(0.5, "[ControlCmdReceiver] 두절 주입 중 — 남은 %.2f s",
+                          (drop_until_ - ros::Time::now()).toSec());
+    }
 }
 
 // --------------- MQTT connect/disconnect ---------------
@@ -78,6 +162,10 @@ void ControlCmdReceiver::set_mqtt_callback_to_topic(const std::string& mqtt_topi
 
 void ControlCmdReceiver::callback_tod_network_client(mqtt::const_message_ptr msg) {
     if (!msg) return;
+
+    // 두절 주입 중이면 역직렬화도 하지 않고 버린다. 메시지가 아예 도착하지
+    // 않은 것과 같은 상태를 만든다 (내부 버퍼·거리 발행도 함께 멈춘다).
+    if (drop_active_.load(std::memory_order_relaxed)) return;
 
     // MQTT payload -> ROS msg (ControlCmd) 역직렬화
     const auto& payload = msg->get_payload();
