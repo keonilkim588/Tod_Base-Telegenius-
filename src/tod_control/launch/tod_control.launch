@@ -23,6 +23,25 @@
          ★ 되돌리기는 이 인자 하나만 false 로 바꾸면 된다. -->
     <arg name="enable_correction" default="false"/>
 
+    <!-- Filter 1 운용점 전환. 기본은 yaml 을 그대로 쓴다.
+         인자에 기본값을 주고 무조건 덮어쓰면 yaml 값이 죽은 채 남아
+         어느 쪽이 실제로 쓰였는지 알 수 없게 된다. 그래서 override 를
+         명시했을 때만 아래 세 값이 yaml 을 이긴다.
+
+         2026-11-03 재생 측정: 현재 운용점(40/150/60)은 구간 지연 44~50 ms
+         에서 tau 2~6 ms 를 낸다. 명령 간격이 10 ms 이므로 alpha = exp(-dt/tau)
+         가 0.01~0.17 이고, 들어온 명령이 그대로 나간다 — 필터가 동작하지
+         않는다. 스파이크 망(구간 지연 p95 149 ms)에서도 출력 조향 변화율이
+         입력 대비 +0.2% 로 차이가 없었다.
+         아래 기본 비교군(10/80/120)은 같은 지연에서 tau 58~69 ms, alpha 0.84
+         로 실제 평활이 걸린다. 재생 기준 변화율 p95 -5.0%, 추종오차 평균 6.1 deg.
+           예) roslaunch tod_launch vehicle.launch enable_correction:=true \
+                        filter_param_override:=true -->
+    <arg name="filter_param_override" default="false"/>
+    <arg name="delay_threshold_ms"    default="10.0"/>
+    <arg name="delay_full_ms"         default="80.0"/>
+    <arg name="smooth_tau_full_ms"    default="120.0"/>
+
     <!-- 위 인자에 따라 실제 토픽 이름을 고정한다.
          $(eval) 은 true/false 인자를 파이썬 bool 로 바꿔 넘겨서
          문자열 비교가 항상 빗나간다. if/unless 는 그 변환이 정식 동작이라 안전하다. -->
@@ -126,6 +145,9 @@
             <rosparam file="$(find tod_control)/config/correction_params.yaml" command="load"/>
             <!-- yaml 보다 뒤에 두어야 인자가 이긴다 -->
             <param name="enable_correction" value="$(arg enable_correction)"/>
+            <param name="delay_threshold_ms"   value="$(arg delay_threshold_ms)"   if="$(arg filter_param_override)"/>
+            <param name="delay_full_ms"        value="$(arg delay_full_ms)"        if="$(arg filter_param_override)"/>
+            <param name="smooth_tau_full_ms"   value="$(arg smooth_tau_full_ms)"   if="$(arg filter_param_override)"/>
             <remap from="control_cmd_data"      to="$(arg cmd_in)"/>
             <remap from="control_cmd_corrected" to="$(arg cmd_out)"/>
             <remap from="probe_vehicle_data"    to="/Vehicle/kona/interface/probe_vehicle_data"/>

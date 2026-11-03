@@ -29,6 +29,13 @@
            예) roslaunch tod_launch vehicle.launch gov_vmax_mps:=3.5 -->
     <arg name="gov_vmax_mps" default="3"/>
 
+    <!-- Filter 1 운용점 전환 (tod_control.launch 주석 참조).
+         기본 false — correction_params.yaml 을 그대로 쓴다. -->
+    <arg name="filter_param_override" default="false"/>
+    <arg name="delay_threshold_ms"    default="10.0"/>
+    <arg name="delay_full_ms"         default="80.0"/>
+    <arg name="smooth_tau_full_ms"    default="120.0"/>
+
 
 
     <!-- Common -->
@@ -53,6 +60,10 @@
     <include file="$(find tod_control)/launch/tod_control.launch">
         <arg name="isVehicle"         value="$(arg isVehicle)"/>
         <arg name="enable_correction" value="$(arg enable_correction)"/>
+        <arg name="filter_param_override" value="$(arg filter_param_override)"/>
+        <arg name="delay_threshold_ms"    value="$(arg delay_threshold_ms)"/>
+        <arg name="delay_full_ms"         value="$(arg delay_full_ms)"/>
+        <arg name="smooth_tau_full_ms"    value="$(arg smooth_tau_full_ms)"/>
     </include>
 
     <include file="$(find tod_stream)/launch/tod_stream.launch">
