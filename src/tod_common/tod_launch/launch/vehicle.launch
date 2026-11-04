@@ -41,6 +41,13 @@
     <arg name="allow_dropout_injection" default="false"/>
     <arg name="dropout_sec"             default="3.0"/>
 
+    <!-- 지연 주입 (시험 전용, tod_control.launch 주석 참조).
+         기본 false — 주지 않으면 서비스 자체가 생기지 않는다.
+         ★ 자동 만료 없음. 주행이 끝나면 반드시 정지시킬 것. -->
+    <arg name="allow_delay_injection" default="false"/>
+    <arg name="delay_inject_ms"       default="100.0"/>
+    <arg name="delay_inject_trace"    default=""/>
+
 
 
     <!-- Common -->
@@ -71,6 +78,9 @@
         <arg name="smooth_tau_full_ms"    value="$(arg smooth_tau_full_ms)"/>
         <arg name="allow_dropout_injection" value="$(arg allow_dropout_injection)"/>
         <arg name="dropout_sec"             value="$(arg dropout_sec)"/>
+        <arg name="allow_delay_injection" value="$(arg allow_delay_injection)"/>
+        <arg name="delay_inject_ms"       value="$(arg delay_inject_ms)"/>
+        <arg name="delay_inject_trace"    value="$(arg delay_inject_trace)"/>
     </include>
 
     <include file="$(find tod_stream)/launch/tod_stream.launch">

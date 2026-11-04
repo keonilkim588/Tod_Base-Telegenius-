@@ -1,7 +1,10 @@
 #pragma once
 
+#include <deque>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 #include <mutex>
 #include <atomic>
 #include <cstdint>
@@ -9,6 +12,7 @@
 #include "ros/ros.h"
 #include "std_msgs/UInt16.h"
 #include "std_msgs/Bool.h"
+#include "std_msgs/Float64.h"
 #include "std_srvs/SetBool.h"
 
 #include "IpAddrValidityChecker.h"
@@ -81,6 +85,26 @@ private:
     void on_dropout_timer(const ros::TimerEvent&);
     void end_dropout(const char* reason);
 
+    // ── 지연 주입 (시험 전용) ───────────────────────────────────────────
+    /// 수신한 명령을 FIFO 큐에 담았다가 늦춰 내보낸다.
+    ///
+    /// 메시지마다 독립적으로 지연을 주면 순서가 뒤집힌다 — 300 ms 걸린
+    /// 명령이 50 ms 걸린 명령보다 늦게 도착한다. 실제 혼잡은 버퍼에
+    /// 쌓이는 것이라 순서가 보존되므로, 방출 시각을 단조증가로 강제한다
+    /// (release = max(recv + d, 직전 release)). 물리적 기전과도 맞다.
+    ///
+    /// 일정 지연은 공백을 만들지 않는다 (100 Hz 그대로, 시간만 밀린다).
+    /// 다만 시작·종료 전이와 트레이스의 큰 값은 공백을 만들 수 있으므로
+    /// 상한을 워치독 임계(0.6 s)보다 충분히 낮은 0.4 s 로 묶는다.
+    bool on_inject_delay(std_srvs::SetBool::Request&  req,
+                         std_srvs::SetBool::Response& res);
+    void on_delay_timer(const ros::TimerEvent&);
+    /// 다음 메시지에 적용할 지연 [ms]. 트레이스가 있으면 순환 재생한다.
+    double next_delay_ms();
+    bool load_trace(const std::string& path);
+    /// 서비스 호출 시점에 지연값을 다시 읽는다.
+    void pnh_param_refresh();
+
 private:
     // --- ROS ---
     ros::Subscriber status_sub_;           // /Vehicle/Manager/status_msg
@@ -110,6 +134,21 @@ private:
     ros::Time          drop_until_;
     bool               p_allow_injection_{false};
     double             p_dropout_sec_{3.0};
+
+    // --- 지연 주입 (시험 전용. 기본 비활성) ---
+    ros::ServiceServer delay_srv_;
+    ros::Publisher     delay_pub_;        // ~delay_inject_ms (Float64). 꺼져 있으면 0
+    ros::Timer         delay_timer_;
+    std::atomic<bool>  delay_active_{false};
+    std::mutex         q_mutex_;          // MQTT 스레드가 넣고 ROS 스레드가 뺀다
+    std::deque<std::pair<ros::Time, tod_msgs::ControlCmd>> q_;
+    ros::Time          last_release_;     // 순서 역전 방지용 단조증가 기준
+    bool               p_allow_delay_inject_{false};
+    double             p_delay_inject_ms_{100.0};
+    std::string        p_delay_trace_path_{""};
+    std::vector<double> trace_;
+    size_t             trace_idx_{0};
+    double             cur_delay_ms_{0.0};
 
     // --- GPS 상태 (운용자/차량) ---
     float  oper_lat{0.0f};

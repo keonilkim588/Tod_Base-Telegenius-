@@ -8,6 +8,12 @@
 #include <limits>
 #include <iostream>
 
+namespace {
+// 워치독 임계 0.6 s 보다 충분히 낮아야 한다. 주입 시작·종료 전이와
+// 트레이스의 큰 값이 만드는 공백이 이 값을 넘지 않는다.
+constexpr double kMaxInjectMs = 400.0;
+}  // namespace
+
 // ---------------- ctor ----------------
 ControlCmdReceiver::ControlCmdReceiver()
 : ip_addr_checker(new IPv4ValidityChecker)
@@ -31,6 +37,31 @@ void ControlCmdReceiver::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
     // ── 명령 두절 주입 (시험 전용) ──────────────────────────────────────
     // 인자를 명시하지 않으면 서비스도 타이머도 만들지 않는다. 호출할 수단
     // 자체가 없으므로 평상시 기동은 이 기능이 없을 때와 완전히 같다.
+    // ── 지연 주입 (시험 전용) ──────────────────────────────────────────
+    // 두절 주입과 같은 원칙이다. 인자를 주지 않으면 서비스도 타이머도
+    // 만들지 않는다. 다만 두절과 달리 자동 만료가 없다 — 지연은 주행
+    // 전체에 걸어두는 조건이라 중간에 풀리면 실험이 깨진다.
+    pnh.param("allow_delay_injection", p_allow_delay_inject_, p_allow_delay_inject_);
+    pnh.param("delay_inject_ms",       p_delay_inject_ms_,    p_delay_inject_ms_);
+    pnh.param("delay_inject_trace",    p_delay_trace_path_,   p_delay_trace_path_);
+    if (p_allow_delay_inject_) {
+        delay_srv_   = pnh.advertiseService("inject_delay",
+                                            &ControlCmdReceiver::on_inject_delay, this);
+        delay_pub_   = pnh.advertise<std_msgs::Float64>("delay_inject_ms", 10);
+        delay_timer_ = nh.createTimer(ros::Duration(0.005),
+                                      &ControlCmdReceiver::on_delay_timer, this);
+        if (!p_delay_trace_path_.empty() && !load_trace(p_delay_trace_path_)) {
+            ROS_ERROR("[ControlCmdReceiver] 트레이스를 읽지 못했다: %s "
+                      "— 일정 지연으로 동작한다.", p_delay_trace_path_.c_str());
+        }
+        ROS_WARN("[ControlCmdReceiver] ★ 지연 주입이 **무장**되었다 (시험 전용).\n"
+                 "    모드: %s | 상한 %.0f ms (워치독 임계 0.60 s 아래로 제한)\n"
+                 "    시작: rosservice call %s/inject_delay \"data: true\"\n"
+                 "    정지: rosservice call %s/inject_delay \"data: false\"",
+                 trace_.empty() ? "일정 지연" : "트레이스 재생",
+                 kMaxInjectMs, pnh.getNamespace().c_str(), pnh.getNamespace().c_str());
+    }
+
     pnh.param("allow_dropout_injection", p_allow_injection_, p_allow_injection_);
     pnh.param("dropout_sec",             p_dropout_sec_,     p_dropout_sec_);
     if (!p_allow_injection_) return;
@@ -56,6 +87,110 @@ void ControlCmdReceiver::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
              "    취소: rosservice call %s/inject_dropout \"data: false\"\n"
              "    주입 중에는 수신한 명령을 버린다 — 원격 조작이 끊긴다.",
              p_dropout_sec_, pnh.getNamespace().c_str(), pnh.getNamespace().c_str());
+}
+
+// ── 지연 주입 ───────────────────────────────────────────────────────────
+bool ControlCmdReceiver::load_trace(const std::string& path)
+{
+    std::ifstream f(path);
+    if (!f) return false;
+    trace_.clear();
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        try {
+            const double v = std::stod(line);
+            // 트레이스 값도 같은 상한을 받는다. 녹화 트레이스에는 초 단위
+            // 값이 섞여 있을 수 있고(11/03 은 p50 1,743 ms) 그대로 쓰면
+            // 워치독이 걸려 지연 실험이 워치독 실험이 된다.
+            trace_.push_back(std::min(std::max(v, 0.0), kMaxInjectMs));
+        } catch (const std::exception&) { continue; }
+    }
+    if (trace_.empty()) return false;
+    ROS_WARN("[ControlCmdReceiver] 트레이스 %zu 표본 적재 (%s)",
+             trace_.size(), path.c_str());
+    return true;
+}
+
+double ControlCmdReceiver::next_delay_ms()
+{
+    if (trace_.empty())
+        return std::min(std::max(p_delay_inject_ms_, 0.0), kMaxInjectMs);
+    const double v = trace_[trace_idx_];
+    trace_idx_ = (trace_idx_ + 1) % trace_.size();   // 순환 재생
+    return v;
+}
+
+bool ControlCmdReceiver::on_inject_delay(std_srvs::SetBool::Request&  req,
+                                         std_srvs::SetBool::Response& res)
+{
+    if (!req.data) {
+        if (!delay_active_.load(std::memory_order_relaxed)) {
+            res.success = true;
+            res.message = "지연 주입 중이 아니다.";
+            return true;
+        }
+        delay_active_.store(false, std::memory_order_relaxed);
+        // 큐에 남은 것은 전부 낡은 명령이다. 한꺼번에 내보내면 버스트가
+        // 되어 "붙잡았다 확 따라잡는" 거동이 생긴다. 가장 새것 하나만
+        // 내보내고 나머지는 버린다. 생기는 공백은 상한(0.4 s) 이하다.
+        size_t dropped = 0;
+        {
+            std::lock_guard<std::mutex> lk(q_mutex_);
+            while (q_.size() > 1) { q_.pop_front(); ++dropped; }
+            if (!q_.empty()) q_.front().first = ros::Time::now();
+        }
+        cur_delay_ms_ = 0.0;
+        ROS_WARN("[ControlCmdReceiver] 지연 주입 정지 — 낡은 명령 %zu 건 버림.", dropped);
+        res.success = true;
+        res.message = "지연 주입을 정지했다.";
+        return true;
+    }
+
+    if (delay_active_.load(std::memory_order_relaxed)) {
+        res.success = false;
+        res.message = "이미 주입 중이다. 먼저 정지할 것.";
+        return true;
+    }
+    // 서비스 호출 시점에 다시 읽는다 — rosparam set 으로 값을 바꾼 뒤
+    // 호출하면 그대로 반영된다 (조용히 틀릴 여지를 없앤다).
+    pnh_param_refresh();
+    trace_idx_   = 0;
+    last_release_ = ros::Time(0);
+    delay_active_.store(true, std::memory_order_relaxed);
+    if (trace_.empty()) {
+        ROS_WARN("[ControlCmdReceiver] ★ 지연 주입 시작 — 일정 %.0f ms",
+                 std::min(std::max(p_delay_inject_ms_, 0.0), kMaxInjectMs));
+        res.message = "일정 지연 주입을 시작했다.";
+    } else {
+        ROS_WARN("[ControlCmdReceiver] ★ 지연 주입 시작 — 트레이스 %zu 표본 순환 재생",
+                 trace_.size());
+        res.message = "트레이스 지연 주입을 시작했다.";
+    }
+    res.success = true;
+    return true;
+}
+
+void ControlCmdReceiver::on_delay_timer(const ros::TimerEvent&)
+{
+    const ros::Time now = ros::Time::now();
+    std::vector<tod_msgs::ControlCmd> out;
+    {
+        std::lock_guard<std::mutex> lk(q_mutex_);
+        while (!q_.empty() && q_.front().first <= now) {
+            out.push_back(q_.front().second);
+            q_.pop_front();
+        }
+    }
+    for (const auto& m : out) if (control_cmd_pub_) control_cmd_pub_.publish(m);
+
+    std_msgs::Float64 d;
+    d.data = delay_active_.load(std::memory_order_relaxed) ? cur_delay_ms_ : 0.0;
+    if (delay_pub_) delay_pub_.publish(d);
+    if (d.data > 0.0) {
+        ROS_WARN_THROTTLE(2.0, "[ControlCmdReceiver] 지연 주입 중 — %.0f ms (큐 %zu)",
+                          d.data, q_.size());
+    }
 }
 
 // ── 명령 두절 주입 ──────────────────────────────────────────────────────
@@ -88,6 +223,12 @@ bool ControlCmdReceiver::on_inject_dropout(std_srvs::SetBool::Request&  req,
     res.success = true;
     res.message = "두절 주입을 시작했다.";
     return true;
+}
+
+void ControlCmdReceiver::pnh_param_refresh()
+{
+    ros::NodeHandle pnh("~");
+    pnh.param("delay_inject_ms", p_delay_inject_ms_, p_delay_inject_ms_);
 }
 
 void ControlCmdReceiver::end_dropout(const char* reason)
@@ -198,8 +339,23 @@ void ControlCmdReceiver::callback_tod_network_client(mqtt::const_message_ptr msg
     // 내부 버퍼 갱신(필요 시 유지)
     set_rosthread_msg_operator_part(tmp_cmd);
 
-    // 즉시 publish
-    if (control_cmd_pub_) control_cmd_pub_.publish(tmp_cmd);
+    // 지연 주입 중이면 큐에 담아 늦춰 내보낸다. 거리(telemetry)는 제어
+    // 경로가 아니므로 그대로 즉시 발행한다.
+    if (delay_active_.load(std::memory_order_relaxed)) {
+        const double d_ms = next_delay_ms();
+        const ros::Time now = ros::Time::now();
+        ros::Time release = now + ros::Duration(d_ms / 1000.0);
+        {
+            std::lock_guard<std::mutex> lk(q_mutex_);
+            // 단조증가 강제 — 이것이 순서 역전을 막는다
+            if (release < last_release_) release = last_release_;
+            last_release_ = release;
+            q_.emplace_back(release, tmp_cmd);
+        }
+        cur_delay_ms_ = d_ms;
+    } else if (control_cmd_pub_) {
+        control_cmd_pub_.publish(tmp_cmd);
+    }
     if (distance_pub_) {
         std_msgs::UInt16 d; d.data = dist_m;
         distance_pub_.publish(d);

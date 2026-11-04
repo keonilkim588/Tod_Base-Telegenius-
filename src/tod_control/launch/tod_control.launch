@@ -54,6 +54,33 @@
            예) roslaunch tod_launch vehicle.launch allow_dropout_injection:=true -->
     <arg name="allow_dropout_injection" default="false"/>
     <arg name="dropout_sec"             default="3.0"/>
+
+    <!-- 지연 주입 (시험 전용). 기본 false.
+         수신한 명령을 FIFO 큐에 담았다가 늦춰 내보낸다. 좋은 링크에서
+         원하는 지연을 만들어 보상 알고리즘을 시험하기 위한 것이다.
+
+         순서 역전 방지: 방출 시각을 단조증가로 강제한다. 메시지마다
+         독립적으로 지연을 주면 300 ms 걸린 명령이 50 ms 걸린 명령보다
+         늦게 도착한다. 실제 혼잡은 버퍼에 쌓이는 것이라 순서가 보존된다.
+
+         상한 400 ms — 워치독 임계 0.6 s 보다 낮게 묶는다. 주입 시작·종료
+         전이와 트레이스의 큰 값이 만드는 공백이 임계를 넘으면 지연 실험이
+         워치독 실험이 된다.
+
+         일정 지연:   delay_inject_ms 로 지정 (서비스 호출 시점에 다시 읽으므로
+                      rosparam set 후 호출하면 그대로 반영된다)
+         트레이스:    delay_inject_trace 에 파일 경로. 한 줄에 지연값 [ms].
+                      순환 재생한다. 실측 트레이스를 쓰면 현실적이면서
+                      재현 가능한 지연 조건이 된다 — 실제 링크로는 같은
+                      조건을 두 번 만들 수 없다.
+
+         ★ 자동 만료가 없다. 두절 주입과 다른 점이다. 지연은 주행 전체에
+           걸어두는 조건이라 중간에 풀리면 실험이 깨진다. 반드시 끌 것.
+           예) roslaunch tod_launch vehicle.launch allow_delay_injection:=true \
+                        delay_inject_ms:=100 -->
+    <arg name="allow_delay_injection" default="false"/>
+    <arg name="delay_inject_ms"       default="100.0"/>
+    <arg name="delay_inject_trace"    default=""/>
     <arg name="delay_threshold_ms"    default="10.0"/>
     <arg name="delay_full_ms"         default="80.0"/>
     <arg name="smooth_tau_full_ms"    default="120.0"/>
@@ -126,6 +153,9 @@
             <remap from="distance"        to="/vehicle/distance"/>
             <param name="allow_dropout_injection" value="$(arg allow_dropout_injection)"/>
             <param name="dropout_sec"             value="$(arg dropout_sec)"/>
+            <param name="allow_delay_injection"   value="$(arg allow_delay_injection)"/>
+            <param name="delay_inject_ms"         value="$(arg delay_inject_ms)"/>
+            <param name="delay_inject_trace"      value="$(arg delay_inject_trace)"/>
         </node>
 
         <!-- ══ 2. 통신 지연 계측 (CorrectionAlgorithm) ═══════════════════════
