@@ -157,6 +157,12 @@ bool ControlCmdReceiver::on_inject_delay(std_srvs::SetBool::Request&  req,
     pnh_param_refresh();
     trace_idx_   = 0;
     last_release_ = ros::Time(0);
+    // 시작 시점에 적용값을 채워둔다. 메시지가 올 때만 갱신하면 명령이
+    // 흐르기 전에는 0 으로 보여 "안 먹었다" 고 오판하게 되고, 기록에서도
+    // 명령 공백마다 0 이 찍혀 구간 분할이 깨진다.
+    cur_delay_ms_ = trace_.empty()
+                      ? std::min(std::max(p_delay_inject_ms_, 0.0), kMaxInjectMs)
+                      : trace_.front();
     delay_active_.store(true, std::memory_order_relaxed);
     if (trace_.empty()) {
         ROS_WARN("[ControlCmdReceiver] ★ 지연 주입 시작 — 일정 %.0f ms",
