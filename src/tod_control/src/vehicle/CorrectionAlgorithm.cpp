@@ -58,6 +58,22 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
     pnh.param("smooth_tau_full_ms",  p_smooth_tau_full_ms_,  p_smooth_tau_full_ms_);
     pnh.param("tau_window_sec",      p_tau_window_sec_,      p_tau_window_sec_);
     pnh.param("tau_percentile",      p_tau_percentile_,      p_tau_percentile_);
+
+    // Filter 1 동작 모드. 기본은 기존 동작(평활)이라 인자를 주지 않으면 바뀌지 않는다.
+    pnh.param("filter1_mode",        p_filter1_mode_,        p_filter1_mode_);
+    pnh.param("rate_base_degps",     p_rate_base_degps_,     p_rate_base_degps_);
+    pnh.param("rate_full_degps",     p_rate_full_degps_,     p_rate_full_degps_);
+    pnh.param("rate_dt_cap_sec",     p_rate_dt_cap_sec_,     p_rate_dt_cap_sec_);
+    if (p_filter1_mode_ != "smooth" && p_filter1_mode_ != "rate" && p_filter1_mode_ != "off") {
+        ROS_WARN("[CorrectionAlgorithm] filter1_mode='%s' 는 알 수 없다 — 'smooth' 로 되돌린다.",
+                 p_filter1_mode_.c_str());
+        p_filter1_mode_ = "smooth";
+    }
+    if (p_rate_full_degps_ > p_rate_base_degps_) {
+        ROS_WARN("[CorrectionAlgorithm] rate_full(%.0f) 이 rate_base(%.0f) 보다 크다 — 뒤바꾼다.",
+                 p_rate_full_degps_, p_rate_base_degps_);
+        std::swap(p_rate_full_degps_, p_rate_base_degps_);
+    }
     pnh.param("use_stamp_dt",        p_use_stamp_dt_,        p_use_stamp_dt_);
     p_tau_percentile_ = std::clamp(p_tau_percentile_, 0.0, 1.0);
     pnh.param("alpha_base", p_alpha_base_, p_alpha_base_);
@@ -85,6 +101,7 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
 
     // 진단 발행 (private ns — 항상 켜짐. 이게 이 노드의 본업이다)
     delay_pub_   = pnh.advertise<std_msgs::Float64>         ("delay_ms",    10);
+    rate_limit_pub_ = pnh.advertise<std_msgs::Float64>("rate_limit_degps", 10);
     stats_pub_   = pnh.advertise<std_msgs::Float64MultiArray>("delay_stats", 10, true);
     sync_ok_pub_ = pnh.advertise<std_msgs::Bool>            ("sync_ok",      1, true);
     comm_ok_pub_ = pnh.advertise<std_msgs::Bool>            ("comm_ok",      1, true);
@@ -106,7 +123,17 @@ void CorrectionAlgorithm::start(ros::NodeHandle& nh, ros::NodeHandle& pnh)
              p_delay_threshold_ms_, p_stats_window_sec_,
              p_log_csv_path_.empty() ? "off" : p_log_csv_path_.c_str());
 
-    if (p_use_legacy_alpha_) {
+    if (p_filter1_mode_ == "rate") {
+        ROS_WARN("[CorrectionAlgorithm] Filter1 = 조향 변화율 거버너 | "
+                 "상한 %.0f deg/s @ %.0f ms  →  %.0f deg/s @ %.0f ms | "
+                 "프레임 %.0f ms 기준 | 구동값 = 최근 %.1f s 의 p%.0f",
+                 p_rate_base_degps_, p_delay_threshold_ms_,
+                 p_rate_full_degps_, p_delay_full_ms_,
+                 p_rate_dt_cap_sec_ * 1000.0,
+                 p_tau_window_sec_, p_tau_percentile_ * 100.0);
+    } else if (p_filter1_mode_ == "off") {
+        ROS_WARN("[CorrectionAlgorithm] Filter1 = 통과 (filter1_mode=off)");
+    } else if (p_use_legacy_alpha_) {
         ROS_WARN("[CorrectionAlgorithm] Filter1 = 구 alpha 방식 "
                  "(base=%.2f, scale=%.4f, max=%.2f). 샘플률에 의존하고 임계에서 계단이 생긴다. "
                  "yaml 에 smooth_tau_full_ms 를 넣으면 시정수 방식으로 바뀐다.",
@@ -232,7 +259,10 @@ void CorrectionAlgorithm::onControlCmd(const tod_msgs::ControlCmd::ConstPtr& msg
 
     if (!p_enable_correction_) return;   // 관측 전용: 여기서 끝
 
-    const tod_msgs::ControlCmd smoothed  = applySmoothing(*msg, ctrl_ms, dt_sec);
+    const tod_msgs::ControlCmd smoothed  =
+        (p_filter1_mode_ == "rate") ? applyRateGovernor(*msg, ctrl_ms, dt_sec)
+      : (p_filter1_mode_ == "off")  ? *msg
+                                    : applySmoothing(*msg, ctrl_ms, dt_sec);
     const tod_msgs::ControlCmd corrected = applySafetyEnvelope(smoothed, ctrl_ms);
     corrected_pub_.publish(corrected);
 
@@ -460,6 +490,70 @@ double CorrectionAlgorithm::regimeDelayMs(double instant_ms) const
     const size_t idx = static_cast<size_t>(
         p_tau_percentile_ * static_cast<double>(w.size() - 1) + 0.5);
     return w[std::min(idx, w.size() - 1)];
+}
+
+double CorrectionAlgorithm::rateLimitDegps(double delay_ms) const
+{
+    if (delay_ms <= p_delay_threshold_ms_) return p_rate_base_degps_;
+    const double span = p_delay_full_ms_ - p_delay_threshold_ms_;
+    if (span <= 0.0) return p_rate_full_degps_;
+    const double f = std::clamp((delay_ms - p_delay_threshold_ms_) / span, 0.0, 1.0);
+    return p_rate_base_degps_ + (p_rate_full_degps_ - p_rate_base_degps_) * f;
+}
+
+tod_msgs::ControlCmd CorrectionAlgorithm::applyRateGovernor(
+    const tod_msgs::ControlCmd& raw, double delay_ms, double dt_sec)
+{
+    const double limit = rateLimitDegps(regimeDelayMs(delay_ms));
+    {
+        std_msgs::Float64 m;
+        m.data = limit;
+        if (rate_limit_pub_) rate_limit_pub_.publish(m);
+    }
+
+    // 상태가 없을 때만 통과시킨다. dt <= 0 (중복 stamp·순서 역전) 일 때
+    // 통과시키면 그 표본에서 상한이 풀려 계단이 생긴다 — 재생에서 출력
+    // max 가 상한을 넘는 원인이었다. 중복 stamp 는 새 정보가 없고 역전은
+    // 낡은 명령이므로, 움직이지 않는 것이 맞다 (아래 eff_dt 가 0 이 된다).
+    if (!smoothed_.initialized) {
+        smoothed_.steering_angle = raw.control.steering_angle;
+        smoothed_.throttle       = static_cast<float>(raw.control.throttle);
+        smoothed_.brake          = static_cast<float>(raw.control.brake);
+        smoothed_.acceleration   = static_cast<double>(raw.acceleration);
+        smoothed_.initialized    = true;
+        return raw;
+    }
+
+    // 프레임당 허용 변화량. dt 를 CAN 주기로 묶는 이유는 헤더 주석 참조 —
+    // 공백 뒤 큰 dt 를 그대로 쓰면 한 프레임에 큰 계단이 허용되어 막으려던
+    // 현상이 그대로 돌아온다.
+    const double eff_dt   = std::max(0.0, std::min(dt_sec, p_rate_dt_cap_sec_));
+    const double max_step = limit * eff_dt;
+
+    tod_msgs::ControlCmd out = raw;
+    const double target = static_cast<double>(raw.control.steering_angle);
+    const double state  = static_cast<double>(smoothed_.steering_angle);
+    const double delta  = target - state;
+
+    if (std::fabs(delta) > max_step) {
+        smoothed_.steering_angle =
+            static_cast<float>(state + std::copysign(max_step, delta));
+    } else {
+        smoothed_.steering_angle = static_cast<float>(target);
+    }
+    out.control.steering_angle = smoothed_.steering_angle;
+
+    // 종방향과 나머지는 손대지 않는다. 주장하는 바가 조향 급조작 완화라
+    // 개입 범위를 거기에 맞춘다. 평활 모드와 다른 점이므로 비교 시 유의.
+    smoothed_.throttle     = static_cast<float>(raw.control.throttle);
+    smoothed_.brake        = static_cast<float>(raw.control.brake);
+    smoothed_.acceleration = static_cast<double>(raw.acceleration);
+
+    ROS_DEBUG_THROTTLE(1.0,
+        "[CorrectionAlgorithm] RateGovernor | 상한 %.0f deg/s | 허용 %.2f deg/frame | "
+        "요구 %.2f deg | delay=%.1f ms",
+        limit, max_step, delta, delay_ms);
+    return out;
 }
 
 double CorrectionAlgorithm::smoothingTauMs(double delay_ms) const

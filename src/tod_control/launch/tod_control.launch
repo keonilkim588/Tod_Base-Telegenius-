@@ -85,6 +85,31 @@
     <arg name="delay_full_ms"         default="80.0"/>
     <arg name="smooth_tau_full_ms"    default="120.0"/>
 
+    <!-- Filter 1 동작 모드. 기본 smooth = 기존 동작.
+         2026-11-05 실측: 평활(저역통과)은 급조작 완화에 부적합하다.
+         분위수 중간을 2~3% 줄이면서 한 프레임 최대 변화는 키웠다
+         (지연 280 ms 에서 887 → 1,426 deg/s, +60.7%). 뒤처진 상태를 들고
+         있다가 alpha 가 0 에 수렴하면 한 프레임에 입력으로 점프하기 때문이다.
+
+         rate = 조향 변화율 거버너 (delay-adaptive steering rate governor).
+         기전은 slew-rate limiting 이다. 출력이 상한보다 빠르게 움직이는 것
+         자체가 불가능하므로 그 계단이 구조적으로 생기지 않는다.
+         상한은 임계에서 rate_base, delay_full_ms 에서 rate_full 로 조인다.
+         상한값은 2026-11-05 기록 재생으로 정했다. 지연 280 ms 조건에서:
+           상한 150  p95  -0.9%  p99 -51.0%  max -74.0%  추종오차 5.20 deg
+           상한 200  p95 +29.0%  p99 -35.0%  max -65.6%  추종오차 2.68 deg
+           상한 250  p95  +7.7%  p99 -19.2%  max -57.0%  추종오차 1.17 deg
+           상한 300  p95  +2.3%  p99  -3.6%  max -48.4%  추종오차 0.50 deg  ← 기본
+           상한 400  p95  +0.5%  p99  +3.7%  max -31.9%  추종오차 0.10 deg
+         상한을 입력 p95(151 deg/s) 보다 충분히 위에 둬야 평상 조작이 걸리지
+         않는다. 상한이 자주 물리면 출력 p95 가 상한값 자체로 수렴한다 —
+         200 에서 p95 가 +29% 로 튀는 이유다.
+           예) roslaunch tod_launch vehicle.launch enable_correction:=true \
+                        filter1_mode:=rate -->
+    <arg name="filter1_mode"     default="smooth"/>
+    <arg name="rate_base_degps"  default="1500.0"/>
+    <arg name="rate_full_degps"  default="300.0"/>
+
     <!-- 위 인자에 따라 실제 토픽 이름을 고정한다.
          $(eval) 은 true/false 인자를 파이썬 bool 로 바꿔 넘겨서
          문자열 비교가 항상 빗나간다. if/unless 는 그 변환이 정식 동작이라 안전하다. -->
@@ -196,6 +221,9 @@
             <param name="delay_threshold_ms"   value="$(arg delay_threshold_ms)"   if="$(arg filter_param_override)"/>
             <param name="delay_full_ms"        value="$(arg delay_full_ms)"        if="$(arg filter_param_override)"/>
             <param name="smooth_tau_full_ms"   value="$(arg smooth_tau_full_ms)"   if="$(arg filter_param_override)"/>
+            <param name="filter1_mode"         value="$(arg filter1_mode)"/>
+            <param name="rate_base_degps"      value="$(arg rate_base_degps)"/>
+            <param name="rate_full_degps"      value="$(arg rate_full_degps)"/>
             <remap from="control_cmd_data"      to="$(arg cmd_in)"/>
             <remap from="control_cmd_corrected" to="$(arg cmd_out)"/>
             <remap from="probe_vehicle_data"    to="/Vehicle/kona/interface/probe_vehicle_data"/>

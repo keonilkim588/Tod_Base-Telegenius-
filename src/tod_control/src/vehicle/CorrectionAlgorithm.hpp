@@ -82,6 +82,26 @@ private:
     tod_msgs::ControlCmd applySmoothing(const tod_msgs::ControlCmd& raw,
                                         double delay_ms, double dt_sec);
 
+    /// 조향 변화율 거버너 (delay-adaptive steering rate governor).
+    /// 지연에 따라 조향 변화율 상한을 조인다. 기전은 slew-rate limiting 이다.
+    ///
+    /// 2026-11-05 실측에서 평활(저역통과)이 급조작 완화에 부적합함이 드러났다.
+    /// 분위수 중간은 2~3% 줄이면서 **한 프레임 최대 변화는 오히려 키웠다**
+    /// (지연 280 ms 에서 887 → 1,426 deg/s, +60.7%). 뒤처진 상태를 들고 있다가
+    /// alpha 가 0 에 수렴하면 한 프레임에 입력으로 점프하기 때문이다.
+    /// 거버너는 출력이 상한보다 빠르게 움직이는 것 자체가 불가능하므로
+    /// 그 계단이 구조적으로 생기지 않는다.
+    ///
+    /// 평상 조작은 건드리지 않는다 — 상한을 입력 분포의 p99 근처에 두면
+    /// 상위 1% 의 급조작만 깎인다 (실측 입력 p95 ~100, p99 ~180 deg/s).
+    tod_msgs::ControlCmd applyRateGovernor(const tod_msgs::ControlCmd& raw,
+                                           double delay_ms, double dt_sec);
+
+    /// 지연에 대응하는 조향 변화율 상한 [deg/s]. 임계에서 base 로 시작해
+    /// delay_full_ms 에서 full 까지 선형으로 조인다. base 는 실측 최대값보다
+    /// 크게 두어 임계 부근에서 사실상 무개입이 되게 한다.
+    double rateLimitDegps(double delay_ms) const;
+
     /// 지연에 대응하는 평활화 시정수 [ms]. 임계에서 0 으로 시작해 선형으로 올라간다
     /// (계단 없이 들어가므로 임계를 낮게 잡아도 경계에서 튀지 않는다).
     double smoothingTauMs(double delay_ms) const;
@@ -155,7 +175,23 @@ private:
     double p_emergency_decel_{-3.0};       // [m/s^2] Kona 하한
     bool   p_emergency_hold_steering_{true};
 
-    // Filter 1 — 시정수 기반 (기본)
+    // Filter 1 — 동작 모드
+    //   "smooth" 시정수 기반 평활 (기존 동작. 기본값)
+    //   "rate"   조향 변화율 거버너 (2026-11-05 신규)
+    //   "off"    통과
+    std::string p_filter1_mode_{"smooth"};
+
+    // Filter 1 — 조향 변화율 거버너
+    double p_rate_base_degps_{1500.0};   // [deg/s] 임계에서의 상한. 실측 max 887 보다 크다
+    double p_rate_full_degps_{300.0};    // [deg/s] delay_full_ms 에서의 상한
+    /// 상한을 적용할 때 쓸 dt 의 상한 [s]. probe 가 CAN 에 쓰는 주기다.
+    /// 공백 뒤에 dt 가 크면 rate*dt 가 커져 한 프레임에 큰 계단이 허용된다 —
+    /// 막으려던 바로 그 현상이다. dt 를 CAN 주기로 묶어 프레임당 변화량을
+    /// 직접 구속한다.
+    double p_rate_dt_cap_sec_{0.02};
+    ros::Publisher rate_limit_pub_;      // ~rate_limit_degps (Float64). 기록용
+
+    // Filter 1 — 시정수 기반 (기존)
     double p_delay_full_ms_{300.0};       // [ms] 이 지연에서 시정수가 최대
     double p_smooth_tau_full_ms_{80.0};   // [ms] 최대 시정수
     double p_tau_window_sec_{1.0};        // [s] tau 산출 구간. 0 이면 순시 지연 사용

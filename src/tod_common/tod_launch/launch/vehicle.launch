@@ -36,6 +36,12 @@
     <arg name="delay_full_ms"         default="80.0"/>
     <arg name="smooth_tau_full_ms"    default="120.0"/>
 
+    <!-- Filter 1 동작 모드 (tod_control.launch 주석 참조).
+         smooth = 기존 평활(기본), rate = 조향 변화율 거버너, off = 통과 -->
+    <arg name="filter1_mode"     default="smooth"/>
+    <arg name="rate_base_degps"  default="1500.0"/>
+    <arg name="rate_full_degps"  default="300.0"/>
+
     <!-- 명령 두절 주입 (워치독 시험 전용, tod_control.launch 주석 참조).
          기본 false — 주지 않으면 서비스 자체가 생기지 않는다. -->
     <arg name="allow_dropout_injection" default="false"/>
@@ -76,6 +82,9 @@
         <arg name="delay_threshold_ms"    value="$(arg delay_threshold_ms)"/>
         <arg name="delay_full_ms"         value="$(arg delay_full_ms)"/>
         <arg name="smooth_tau_full_ms"    value="$(arg smooth_tau_full_ms)"/>
+        <arg name="filter1_mode"     value="$(arg filter1_mode)"/>
+        <arg name="rate_base_degps"  value="$(arg rate_base_degps)"/>
+        <arg name="rate_full_degps"  value="$(arg rate_full_degps)"/>
         <arg name="allow_dropout_injection" value="$(arg allow_dropout_injection)"/>
         <arg name="dropout_sec"             value="$(arg dropout_sec)"/>
         <arg name="allow_delay_injection" value="$(arg allow_delay_injection)"/>
